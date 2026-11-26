@@ -452,3 +452,76 @@ end`;
   assert.ok(res.errors.some((e) => e.line === 5 && /anidar/i.test(e.message)));
 });
 
+test('supports multiline /* ... */ and { ... } comments, comma-separated var, and {$CLEO .cs}/default .csa detection', () => {
+  const src = `/*
+   Multi-line header comment
+   should be ignored cleanly without breaking line numbers
+*/
+{$CLEO .cs}
+{ Another curly comment
+  spanning multiple lines }
+var
+  0@, 1@ : Float
+end
+NOP
+thread 'COMMNT'
+0@ = 12
+1@ = 34
+end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.format, 'csa');
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true);
+  assert.match(dis.source, /0007: 0@ = 12\.0/);
+  assert.match(dis.source, /0007: 1@ = 34\.0/);
+
+  // Missing {$CLEO} directive should default to .csa
+  const noDirSrc = `0000: NOP\n0A93: end_custom_thread`;
+  const noDirRes = compileCleoScript(noDirSrc, 'csa');
+  assert.equal(noDirRes.success, true);
+  assert.equal(noDirRes.format, 'csa');
+});
+
+test('compiles compound inline if/while and/or, natural SCM operand order without =, aliases, and CLEO 4 opcodes', () => {
+  const src = `{$CLEO .csi}
+NOP
+thread 'FLEXSB'
+0@ = 1
+1@ = 5
+if 0@ == 1 and 1@ > 2 then
+  wait 50
+end
+if 0@ == 9 or 1@ == 5 then
+  0247: request_model #INFERNUS
+  038B: load_requested_models
+end
+while 0@ < 3 and 1@ > 0
+  0@ += 1
+end
+03C0: store_car_char_is_in_no_save $PLAYER_ACTOR $CAR
+01B2: give_weapon_to_char $PLAYER_ACTOR 24 250
+if 0AAB: file_exists "cleo/config.ini" then
+  0AF0: 2@ = get_int_from_ini_file "cleo/config.ini" section "Main" key "Speed"
+  0AF1: write_int 10 to_ini_file "cleo/config.ini" section "Main" key "Speed"
+end
+end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.format, 'csi');
+
+  const dis = disassembleCleoBinary(res.bytes, 'csi');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /00D6: if 0/);
+  assert.match(dis.source, /00D6: if 1/);
+  assert.match(dis.source, /03C0: \$CAR = actor \$PLAYER_ACTOR car/);
+  assert.match(dis.source, /01B2: give_actor \$PLAYER_ACTOR weapon 24 ammo 250/);
+  assert.match(dis.source, /0AAB: file_exists "cleo\/config\.ini"/);
+  assert.match(dis.source, /0AF0: 2@ = (?:read|get)_int_from_ini_file "cleo\/config\.ini" section "Main" key "Speed"/);
+  assert.match(dis.source, /0AF1: write_int 10 to_ini_file "cleo\/config\.ini" section "Main" key "Speed"/);
+});
+
+

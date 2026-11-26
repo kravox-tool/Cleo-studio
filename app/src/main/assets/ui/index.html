@@ -100,11 +100,11 @@
             </button>
           </div>
 
-          <!-- Open File Tabs + New Tab + Active Format Badge -->
+          <!-- Open File Tabs + New Tab + Auto-Detected Format Badge -->
           <div class="open-files-row">
             <div id="open-tabs-strip" class="open-tabs-strip" role="tablist"></div>
             <button id="btn-editor-new-tab" class="new-tab-btn" type="button" aria-label="Crear nuevo archivo CLEO" title="Nuevo archivo">+</button>
-            <button id="active-format-badge" class="format-badge-btn" type="button" title="Cambiar formato .CSA / .CSI">.CSA</button>
+            <span id="active-format-badge" class="format-badge-pill" title="Formato detectado automáticamente (.csa / .csi)">.CSA</span>
           </div>
 
           <!-- Mode A: Code Editor -->
@@ -139,21 +139,13 @@
               </div>
             </div>
 
-            <!-- Action Buttons: Compilar mod | Guardar -->
+            <!-- Action Button: Compilar mod (auto-guarda con 0 errores) -->
             <div class="action-row">
               <button id="btn-compile" class="btn-primary" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="6 4 20 12 6 20 6 4"></polygon>
                 </svg>
                 <span>Compilar mod</span>
-              </button>
-              <button id="btn-save" class="btn-soft" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                  <polyline points="7 3 7 8 15 8"></polyline>
-                </svg>
-                <span>Guardar</span>
               </button>
             </div>
 
@@ -197,23 +189,6 @@
               </div>
               <div id="inspector-hex-rows" class="inspector-hex-rows"></div>
             </div>
-          </div>
-        </div>
-
-        <!-- Real Saved / Imported CLEO Mods (hidden when empty or inspecting bytes) -->
-        <div id="detected-section" class="editor-pane-stack hidden">
-          <div class="section-header-row">
-            <h2 class="section-subtitle">Archivos guardados</h2>
-            <span id="detected-count" class="section-meta">0 mods</span>
-          </div>
-          <div id="detected-files-list" class="file-card-list"></div>
-
-          <div id="editor-preview-card" class="preview-card hidden">
-            <div class="preview-header">
-              <span id="editor-preview-title" class="preview-title">Vista previa</span>
-              <button id="btn-preview-to-editor" class="preview-link-btn" type="button">Abrir en editor</button>
-            </div>
-            <pre id="editor-preview-code" class="preview-code"></pre>
           </div>
         </div>
       </section>
@@ -316,13 +291,6 @@
       <div class="form-field">
         <label for="new-file-name">Nombre del archivo</label>
         <input id="new-file-name" type="text" placeholder="mi_mod_gtasa" autocomplete="off" />
-      </div>
-      <div class="form-field">
-        <label>Formato CLEO Android</label>
-        <div class="format-radio-row">
-          <button type="button" class="fmt-choice active" data-fmt="csa">.CSA (Auto-inicio)</button>
-          <button type="button" class="fmt-choice" data-fmt="csi">.CSI (Menú táctil)</button>
-        </div>
       </div>
       <div class="form-field">
         <label for="new-file-desc">Descripción</label>

@@ -511,6 +511,14 @@ export const OPCODES: OpcodeDef[] = [
   { id: 0x09E9, hex: '09E9', name: 'give_car_nitro', template: 'give_car {car} nitro {count}', scmParams: [{ name: 'car', type: 'var' }, { name: 'count', type: 'int' }] },
   { id: 0x0A30, hex: '0A30', name: 'repair_car', template: 'repair_car {car}', scmParams: [{ name: 'car', type: 'var' }] },
   // CLEO 4 / CLEO Android Extensions
+  { id: 0x008C, hex: '008C', name: 'cset_var_int_to_var_float', template: '{out} = float_to_int {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
+  { id: 0x008D, hex: '008D', name: 'cset_var_float_to_var_int', template: '{out} = int_to_float {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
+  { id: 0x0092, hex: '0092', name: 'cset_lvar_float_to_lvar_int', template: '{out} = lvar_int_to_float {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
+  { id: 0x0093, hex: '0093', name: 'cset_lvar_int_to_lvar_float', template: '{out} = lvar_float_to_int {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
+  { id: 0x00BE, hex: '00BE', name: 'text_clear_all', template: 'text_clear_all', scmParams: [] },
+  { id: 0x01B9, hex: '01B9', name: 'set_actor_armed_weapon', template: 'set_actor {actor} armed_weapon_to {weapon}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'weapon', type: 'int' }] },
+  { id: 0x02E0, hex: '02E0', name: 'actor_firing_weapon', template: 'actor {actor} firing_weapon', scmParams: [{ name: 'actor', type: 'var' }] },
+  { id: 0x0395, hex: '0395', name: 'clear_area', template: 'clear_area {x} {y} {z} radius {r} clear_particles {p}', scmParams: [{ name: 'x', type: 'float' }, { name: 'y', type: 'float' }, { name: 'z', type: 'float' }, { name: 'r', type: 'float' }, { name: 'p', type: 'int' }] },
   { id: 0x0A8C, hex: '0A8C', name: 'write_memory', template: 'write_memory {addr} size {size} value {val} virtual_protect {vp}', scmParams: [{ name: 'addr', type: 'int' }, { name: 'size', type: 'int' }, { name: 'val', type: 'int' }, { name: 'vp', type: 'int' }] },
   { id: 0x0A8D, hex: '0A8D', name: 'read_memory', template: '{out} = read_memory {addr} size {size} virtual_protect {vp}', scmParams: [{ name: 'addr', type: 'int' }, { name: 'size', type: 'int' }, { name: 'vp', type: 'int' }, { name: 'out', type: 'var' }] },
   { id: 0x0A8E, hex: '0A8E', name: 'int_add', template: '{out} = {a} + {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
@@ -519,7 +527,16 @@ export const OPCODES: OpcodeDef[] = [
   { id: 0x0A91, hex: '0A91', name: 'int_div', template: '{out} = {a} / {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
   { id: 0x0A92, hex: '0A92', name: 'create_custom_thread', template: 'create_custom_thread {file}', scmParams: [{ name: 'file', type: 'str' }], vararg: true },
   { id: 0x0A93, hex: '0A93', name: 'end_custom_thread', template: 'end_custom_thread', scmParams: [] },
+  { id: 0x0A9A, hex: '0A9A', name: 'open_file', template: '{out} = open_file {path} mode {mode}', scmParams: [{ name: 'path', type: 'str' }, { name: 'mode', type: 'str' }, { name: 'out', type: 'var' }] },
+  { id: 0x0A9B, hex: '0A9B', name: 'close_file', template: 'close_file {file}', scmParams: [{ name: 'file', type: 'var' }] },
+  { id: 0x0A9C, hex: '0A9C', name: 'get_file_size', template: '{out} = get_file_size {file}', scmParams: [{ name: 'file', type: 'var' }, { name: 'out', type: 'var' }] },
+  { id: 0x0A9D, hex: '0A9D', name: 'read_from_file', template: 'read_from_file {file} size {size} store_to {out}', scmParams: [{ name: 'file', type: 'var' }, { name: 'size', type: 'int' }, { name: 'out', type: 'var' }] },
+  { id: 0x0A9E, hex: '0A9E', name: 'write_to_file', template: 'write_to_file {file} size {size} from {val}', scmParams: [{ name: 'file', type: 'var' }, { name: 'size', type: 'int' }, { name: 'val', type: 'any' }] },
+  { id: 0x0AA2, hex: '0AA2', name: 'load_dynamic_library', template: '{out} = load_dynamic_library {path}', scmParams: [{ name: 'path', type: 'str' }, { name: 'out', type: 'var' }] },
+  { id: 0x0AA3, hex: '0AA3', name: 'free_dynamic_library', template: 'free_dynamic_library {lib}', scmParams: [{ name: 'lib', type: 'var' }] },
+  { id: 0x0AA4, hex: '0AA4', name: 'get_dynamic_library_procedure', template: '{out} = get_dynamic_library_procedure {proc} library {lib}', scmParams: [{ name: 'proc', type: 'str' }, { name: 'lib', type: 'var' }, { name: 'out', type: 'var' }] },
   { id: 0x0AA5, hex: '0AA5', name: 'call_function', template: 'call_function {addr} num_params {n} pop {pop}', scmParams: [{ name: 'addr', type: 'int' }, { name: 'n', type: 'int' }, { name: 'pop', type: 'int' }], vararg: true },
+  { id: 0x0AAB, hex: '0AAB', name: 'does_file_exist', template: 'file_exists {path}', scmParams: [{ name: 'path', type: 'str' }] },
   { id: 0x0AB0, hex: '0AB0', name: 'key_pressed', template: 'key_pressed {vk}', scmParams: [{ name: 'vk', type: 'int' }] },
   { id: 0x0AB1, hex: '0AB1', name: 'cleo_call', template: 'cleo_call {label} {n}', scmParams: [{ name: 'label', type: 'label' }, { name: 'n', type: 'int' }], vararg: true },
   { id: 0x0AB2, hex: '0AB2', name: 'cleo_return', template: 'cleo_return {n}', scmParams: [{ name: 'n', type: 'int' }], vararg: true },
@@ -535,10 +552,21 @@ export const OPCODES: OpcodeDef[] = [
   { id: 0x0AD0, hex: '0AD0', name: 'show_formatted_text_lowpriority', template: 'show_formatted_text_lowpriority {text} time {ms}', scmParams: [{ name: 'text', type: 'str' }, { name: 'ms', type: 'int' }], vararg: true },
   { id: 0x0AD1, hex: '0AD1', name: 'show_formatted_text_highpriority', template: 'show_formatted_text_highpriority {text} time {ms}', scmParams: [{ name: 'text', type: 'str' }, { name: 'ms', type: 'int' }], vararg: true },
   { id: 0x0AD3, hex: '0AD3', name: 'string_format', template: 'string_format {out} format {fmt}', scmParams: [{ name: 'out', type: 'var' }, { name: 'fmt', type: 'str' }], vararg: true },
+  { id: 0x0AD4, hex: '0AD4', name: 'scan_string', template: '{out} = scan_string {str} format {fmt}', scmParams: [{ name: 'str', type: 'str' }, { name: 'fmt', type: 'str' }, { name: 'out', type: 'var' }], vararg: true },
   { id: 0x0ADC, hex: '0ADC', name: 'test_cheat', template: 'test_cheat {cheat}', scmParams: [{ name: 'cheat', type: 'str' }] },
+  { id: 0x0AF0, hex: '0AF0', name: 'read_int_from_ini_file', template: '{out} = read_int_from_ini_file {file} section {sec} key {key}', scmParams: [{ name: 'file', type: 'str' }, { name: 'sec', type: 'str' }, { name: 'key', type: 'str' }, { name: 'out', type: 'var' }] },
+  { id: 0x0AF1, hex: '0AF1', name: 'write_int_to_ini_file', template: 'write_int {val} to_ini_file {file} section {sec} key {key}', scmParams: [{ name: 'val', type: 'int' }, { name: 'file', type: 'str' }, { name: 'sec', type: 'str' }, { name: 'key', type: 'str' }] },
+  { id: 0x0AF2, hex: '0AF2', name: 'read_float_from_ini_file', template: '{out} = read_float_from_ini_file {file} section {sec} key {key}', scmParams: [{ name: 'file', type: 'str' }, { name: 'sec', type: 'str' }, { name: 'key', type: 'str' }, { name: 'out', type: 'var' }] },
+  { id: 0x0AF3, hex: '0AF3', name: 'write_float_to_ini_file', template: 'write_float {val} to_ini_file {file} section {sec} key {key}', scmParams: [{ name: 'val', type: 'float' }, { name: 'file', type: 'str' }, { name: 'sec', type: 'str' }, { name: 'key', type: 'str' }] },
+  { id: 0x0AF4, hex: '0AF4', name: 'read_string_from_ini_file', template: '{out} = read_string_from_ini_file {file} section {sec} key {key}', scmParams: [{ name: 'file', type: 'str' }, { name: 'sec', type: 'str' }, { name: 'key', type: 'str' }, { name: 'out', type: 'var' }] },
+  { id: 0x0AF5, hex: '0AF5', name: 'write_string_to_ini_file', template: 'write_string {val} to_ini_file {file} section {sec} key {key}', scmParams: [{ name: 'val', type: 'str' }, { name: 'file', type: 'str' }, { name: 'sec', type: 'str' }, { name: 'key', type: 'str' }] },
   { id: 0x0B10, hex: '0B10', name: 'bit_and', template: '{out} = {a} AND {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
   { id: 0x0B11, hex: '0B11', name: 'bit_or', template: '{out} = {a} OR {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
   { id: 0x0B12, hex: '0B12', name: 'bit_xor', template: '{out} = {a} XOR {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
+  { id: 0x0B13, hex: '0B13', name: 'bit_not', template: '{out} = ~{a}', scmParams: [{ name: 'a', type: 'int' }, { name: 'out', type: 'var' }] },
+  { id: 0x0B14, hex: '0B14', name: 'mod', template: '{out} = {a} MOD {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
+  { id: 0x0B15, hex: '0B15', name: 'bit_shr', template: '{out} = {a} SHR {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
+  { id: 0x0B16, hex: '0B16', name: 'bit_shl', template: '{out} = {a} SHL {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
   // CLEO Android Touch & Widget Opcodes
   { id: 0x0E00, hex: '0E00', name: 'touch_point_get', template: 'touch_point {id} pressed', scmParams: [{ name: 'id', type: 'int' }] },
   { id: 0x0E01, hex: '0E01', name: 'widget_pressed', template: 'widget {id} pressed', scmParams: [{ name: 'id', type: 'int' }] },
@@ -731,35 +759,108 @@ interface Token {
   };
 }
 
-function stripComments(line: string): string {
-  let inSingle = false;
-  let inDouble = false;
-  let out = '';
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === "'" && !inDouble) {
-      inSingle = !inSingle;
-      out += ch;
-    } else if (ch === '"' && !inSingle) {
-      inDouble = !inDouble;
-      out += ch;
-    } else if (!inSingle && !inDouble) {
-      if (ch === '/' && line[i + 1] === '/') break;
-      if (ch === ';') break;
-      if (ch === '{' && line[i + 1] !== '$') {
-        const closeIdx = line.indexOf('}', i + 1);
-        if (closeIdx !== -1) {
-          i = closeIdx;
+function stripLinesWithComments(lines: string[]): string[] {
+  const outLines: string[] = [];
+  let inSlashStar = false;
+  let inCurly = false;
+
+  for (const line of lines) {
+    let inSingle = false;
+    let inDouble = false;
+    let out = '';
+
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inSlashStar) {
+        if (ch === '*' && line[i + 1] === '/') {
+          inSlashStar = false;
+          i++;
+        }
+        continue;
+      }
+      if (inCurly) {
+        if (ch === '}') {
+          inCurly = false;
+        }
+        continue;
+      }
+
+      if (ch === "'" && !inDouble) {
+        inSingle = !inSingle;
+        out += ch;
+      } else if (ch === '"' && !inSingle) {
+        inDouble = !inDouble;
+        out += ch;
+      } else if (!inSingle && !inDouble) {
+        if (ch === '/' && line[i + 1] === '/') break;
+        if (ch === ';') break;
+        if (ch === '/' && line[i + 1] === '*') {
+          inSlashStar = true;
+          i++;
           continue;
         }
-        break;
+        if (ch === '{' && line[i + 1] !== '$') {
+          inCurly = true;
+          continue;
+        }
+        out += ch;
+      } else {
+        out += ch;
       }
-      out += ch;
-    } else {
-      out += ch;
     }
+    outLines.push(out.trim());
   }
-  return out;
+
+  return outLines;
+}
+
+function splitCompoundConditions(expr: string): { mode: 'and' | 'or'; parts: string[] } | null {
+  const trimmed = expr.trim();
+  const parts: string[] = [];
+  let mode: 'and' | 'or' | null = null;
+  let cur = '';
+  let inSingle = false;
+  let inDouble = false;
+  let parenDepth = 0;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "'" && !inDouble) {
+      inSingle = !inSingle;
+      cur += ch;
+      continue;
+    }
+    if (ch === '"' && !inSingle) {
+      inDouble = !inDouble;
+      cur += ch;
+      continue;
+    }
+    if (!inSingle && !inDouble) {
+      if (ch === '(') parenDepth++;
+      else if (ch === ')' && parenDepth > 0) parenDepth--;
+
+      if (parenDepth === 0) {
+        const rest = trimmed.slice(i);
+        const m = /^\s+(and|or)\s+/i.exec(rest);
+        if (m) {
+          const foundMode = m[1].toLowerCase() as 'and' | 'or';
+          if (mode === null || mode === foundMode) {
+            mode = foundMode;
+            if (cur.trim()) parts.push(cur.trim());
+            cur = '';
+            i += m[0].length - 1;
+            continue;
+          }
+        }
+      }
+    }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  if (mode && parts.length > 1) {
+    return { mode, parts };
+  }
+  return null;
 }
 
 function replaceConstantsOutsideStrings(
@@ -1107,10 +1208,12 @@ function preprocessAndExpandBlocks(
   const varTypes = new Map<string, 'int' | 'float' | 'str'>();
   const blockStack: BlockFrame[] = [];
 
+  const strippedLines = stripLinesWithComments(lines);
+
   // Pre-scan all function declarations so forward & mutual calls resolve cleanly
   const knownFunctions = new Map<string, { name: string; label: string }>();
-  for (let i = 0; i < lines.length; i++) {
-    const c = stripComments(lines[i]).trim();
+  for (let i = 0; i < strippedLines.length; i++) {
+    const c = strippedLines[i];
     const fnScan = /^function\s+([A-Za-z_][A-Za-z0-9_]*)\b/i.exec(c);
     if (fnScan) {
       const upper = fnScan[1].toUpperCase();
@@ -1187,20 +1290,21 @@ function preprocessAndExpandBlocks(
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
     const rawLine = lines[i];
-    const clean = stripComments(rawLine).trim();
+    const clean = strippedLines[i];
     if (!clean) continue;
 
-    // Directives: {$CLEO .csa} / {$CLEO .csi} / {$CLEO} / {$NOSOURCE} / {$VERSION} / {$USE}
+    // Directives: {$CLEO .csa} / {$CLEO .csi} / {$CLEO .cs} / {$CLEO} / {$NOSOURCE} / {$VERSION} / {$USE}
     if (clean.startsWith('{$')) {
-      const dirMatch = /^\{\$CLEO(?:\s+\.(csa|csi))?\}$/i.exec(clean);
+      const dirMatch = /^\{\$CLEO(?:\s+\.(csa|csi|cs))?\}$/i.exec(clean);
       if (dirMatch) {
         hasCleoDirective = true;
         if (dirMatch[1]) {
-          detectedFormat = dirMatch[1].toLowerCase() as ScriptFormat;
+          const ext = dirMatch[1].toLowerCase();
+          detectedFormat = ext === 'csi' ? 'csi' : 'csa';
         }
         continue;
       }
-      if (/^\{\$(?:NOSOURCE|VERSION|USE|INCLUDE|I|O|CLEO_OPT)\b.*\}$/i.test(clean)) {
+      if (/^\{\$(?:NOSOURCE|VERSION|USE|INCLUDE|I|O|CLEO_OPT|EXTERNAL|DEFINE)\b.*\}$/i.test(clean)) {
         continue;
       }
       errors.push({
@@ -1263,13 +1367,13 @@ function preprocessAndExpandBlocks(
       continue;
     }
 
-    // Handle active var..end block
+    // Handle active var..end block (supports single or comma-separated `0@, 1@ : Float`)
     if (inVarBlock) {
       if (/^end$/i.test(clean)) {
         inVarBlock = false;
         continue;
       }
-      const vm = /^(\$[A-Za-z0-9_]+|\d+@)\s*:\s*(int|float|string|str)$/i.exec(clean);
+      const vm = /^(.+?)\s*:\s*(int|float|string|str)$/i.exec(clean);
       if (!vm) {
         errors.push({
           line: lineNum,
@@ -1278,11 +1382,23 @@ function preprocessAndExpandBlocks(
         });
         continue;
       }
+      const varNames = vm[1].split(',').map((s) => s.trim()).filter(Boolean);
       const t = vm[2].toLowerCase();
-      varTypes.set(
-        vm[1].toUpperCase(),
-        t === 'float' ? 'float' : t === 'int' ? 'int' : 'str'
-      );
+      const mappedType = t === 'float' ? 'float' : t === 'int' ? 'int' : 'str';
+      let invalidVar = false;
+      for (const vn of varNames) {
+        if (!/^(\$[A-Za-z0-9_]+|\d+@)$/.test(vn)) {
+          errors.push({
+            line: lineNum,
+            message: `Nombre de variable inválido '${vn}' en bloque var.`,
+            codeLine: rawLine.trim(),
+          });
+          invalidVar = true;
+          break;
+        }
+        varTypes.set(vn.toUpperCase(), mappedType);
+      }
+      if (invalidVar) continue;
       continue;
     }
 
@@ -1441,8 +1557,8 @@ function preprocessAndExpandBlocks(
     if (ifOpenMatch) {
       // Look ahead to see if a `then` exists before `jf` / `jump_if_false` / `else_jump`
       let hasThenAhead = false;
-      for (let k = i + 1; k < lines.length; k++) {
-        const ahead = stripComments(lines[k]).trim().toLowerCase();
+      for (let k = i + 1; k < strippedLines.length; k++) {
+        const ahead = strippedLines[k].toLowerCase();
         if (!ahead) continue;
         if (ahead === 'then') {
           hasThenAhead = true;
@@ -1468,14 +1584,27 @@ function preprocessAndExpandBlocks(
       }
     }
 
-    // Single-line `if <cond> then`
+    // Single-line `if <cond> then` (including inline `and` / `or` compound conditions)
     const inlineIfThen = /^if\s+(.+?)\s+then$/i.exec(substituted);
     if (inlineIfThen) {
       const id = nextId();
       const elseLabel = `__IF_${id}_ELSE`;
       const endLabel = `__IF_${id}_END`;
-      emit(lineNum, `00D6: if 0`);
-      emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(inlineIfThen[1].trim())));
+      const condBody = inlineIfThen[1].trim();
+      const compound = splitCompoundConditions(condBody);
+      if (compound) {
+        const modeVal =
+          compound.mode === 'or'
+            ? 20 + Math.min(7, compound.parts.length - 1)
+            : Math.min(7, compound.parts.length - 1);
+        emit(lineNum, `00D6: if ${modeVal}`);
+        for (const part of compound.parts) {
+          emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(part)));
+        }
+      } else {
+        emit(lineNum, `00D6: if 0`);
+        emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(condBody)));
+      }
       emit(lineNum, `004D: jump_if_false @${elseLabel}`);
       blockStack.push({
         kind: 'if_body',
@@ -1533,7 +1662,7 @@ function preprocessAndExpandBlocks(
       continue;
     }
 
-    // `while <cond>`
+    // `while <cond>` (supports inline `and` / `or` compound conditions)
     const whileMatch = /^while\s+(.+)$/i.exec(substituted);
     if (whileMatch) {
       const id = nextId();
@@ -1542,8 +1671,20 @@ function preprocessAndExpandBlocks(
       const condExpr = whileMatch[1].trim();
       emit(lineNum, `:${startLabel}`);
       if (!/^(true|1)$/i.test(condExpr)) {
-        emit(lineNum, `00D6: if 0`);
-        emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(condExpr)));
+        const compound = splitCompoundConditions(condExpr);
+        if (compound) {
+          const modeVal =
+            compound.mode === 'or'
+              ? 20 + Math.min(7, compound.parts.length - 1)
+              : Math.min(7, compound.parts.length - 1);
+          emit(lineNum, `00D6: if ${modeVal}`);
+          for (const part of compound.parts) {
+            emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(part)));
+          }
+        } else {
+          emit(lineNum, `00D6: if 0`);
+          emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(condExpr)));
+        }
         emit(lineNum, `004D: jump_if_false @${endLabel}`);
       }
       blockStack.push({ kind: 'while', id, openLine: lineNum, startLabel, endLabel });
@@ -1561,7 +1702,7 @@ function preprocessAndExpandBlocks(
       continue;
     }
 
-    // `until <cond>`
+    // `until <cond>` (supports inline `and` / `or` compound conditions)
     const untilMatch = /^until\s+(.+)$/i.exec(substituted);
     if (untilMatch) {
       const top = blockStack[blockStack.length - 1];
@@ -1573,8 +1714,20 @@ function preprocessAndExpandBlocks(
       const condExpr = untilMatch[1].trim();
       emit(lineNum, `:${top.contLabel}`);
       if (!/^(false|0)$/i.test(condExpr)) {
-        emit(lineNum, `00D6: if 0`);
-        emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(condExpr)));
+        const compound = splitCompoundConditions(condExpr);
+        if (compound) {
+          const modeVal =
+            compound.mode === 'or'
+              ? 20 + Math.min(7, compound.parts.length - 1)
+              : Math.min(7, compound.parts.length - 1);
+          emit(lineNum, `00D6: if ${modeVal}`);
+          for (const part of compound.parts) {
+            emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(part)));
+          }
+        } else {
+          emit(lineNum, `00D6: if 0`);
+          emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(condExpr)));
+        }
         emit(lineNum, `004D: jump_if_false @${top.startLabel}`);
       } else {
         emit(lineNum, `0002: jump @${top.startLabel}`);
@@ -1790,55 +1943,108 @@ const MNEMONIC_TO_OPCODE: Record<string, number> = {
   jf: 0x004d,
   else_jump: 0x004d,
   terminate_this_script: 0x004e,
+  end_thread: 0x004e,
   gosub: 0x0050,
   return: 0x0051,
   if: 0x00d6,
+  text_clear_all: 0x00be,
+  clear_prints: 0x00be,
   put_actor: 0x00a1,
+  set_char_coordinates: 0x00a1,
   destroy_car: 0x00a6,
+  delete_car: 0x00a6,
   destroy_actor: 0x009b,
+  delete_char: 0x009b,
   remove_references_to_actor: 0x01c2,
+  mark_char_as_no_longer_needed: 0x01c2,
   remove_references_to_car: 0x01c3,
+  mark_car_as_no_longer_needed: 0x01c3,
   load_model: 0x0247,
   request_model: 0x0247,
   release_model: 0x0249,
+  mark_model_as_no_longer_needed: 0x0249,
   load_requested_models: 0x038b,
+  load_all_models_now: 0x038b,
   thread: 0x03a4,
   script_name: 0x03a4,
   end_custom_thread: 0x0a93,
   create_custom_thread: 0x0a92,
+  open_file: 0x0a9a,
+  close_file: 0x0a9b,
+  get_file_size: 0x0a9c,
+  read_from_file: 0x0a9d,
+  write_to_file: 0x0a9e,
+  free_dynamic_library: 0x0aa3,
+  does_file_exist: 0x0aab,
+  file_exists: 0x0aab,
   repair_car: 0x0a30,
+  fix_car: 0x0a30,
   write_memory: 0x0a8c,
   free_memory: 0x0ac9,
   show_text_highpriority: 0x0acd,
   print_help_string: 0x0acd,
+  print_string_now: 0x0acd,
   show_text_box: 0x03e5,
+  print_help: 0x03e5,
   show_formatted_text_box: 0x0ace,
   show_formatted_styled_text: 0x0acf,
   show_formatted_text_lowpriority: 0x0ad0,
   show_formatted_text_highpriority: 0x0ad1,
   string_format: 0x0ad3,
+  scan_string: 0x0ad4,
   test_cheat: 0x0adc,
   key_pressed: 0x0ab0,
+  is_key_pressed: 0x0ab0,
   cleo_call: 0x0ab1,
   cleo_return: 0x0ab2,
+  cleo_shared_var: 0x0ab4,
+  write_int: 0x0af1,
+  write_float: 0x0af3,
+  write_string: 0x0af5,
   give_actor: 0x01b2,
+  give_weapon_to_char: 0x01b2,
+  set_actor_armed_weapon: 0x01b9,
+  set_current_char_weapon: 0x01b9,
   give_car: 0x09e9,
+  add_car_nitro: 0x09e9,
   freeze_actor: 0x04d7,
+  freeze_char_position: 0x04d7,
   freeze_car: 0x0519,
+  freeze_car_position: 0x0519,
+  clear_actor: 0x0687,
+  clear_char_tasks: 0x0687,
+  clear_area: 0x0395,
   store_actor: 0x00a0,
+  get_char_coordinates: 0x00a0,
   store_coords_to: 0x04c4,
+  get_offset_from_char_in_world_coords: 0x04c4,
   play_sound: 0x018c,
+  add_one_off_sound: 0x018c,
   set_gamespeed: 0x015d,
+  set_time_scale: 0x015d,
   force_weather: 0x01b5,
   force_weather_now: 0x01b6,
   set_time_of_day: 0x00c0,
   fade: 0x016a,
+  do_fade: 0x016a,
   set_wasted_busted_check: 0x0111,
   enable_text_draw: 0x03f0,
-  clear_actor: 0x0687,
+  use_text_commands: 0x03f0,
   as_actor: 0x0812,
+  task_play_anim: 0x0812,
   call_function: 0x0aa5,
   put_actor_in_car: 0x036a,
+  warp_char_into_car: 0x036a,
+  is_player_playing: 0x0256,
+  does_char_exist: 0x056d,
+  does_vehicle_exist: 0x056e,
+  is_char_in_any_car: 0x00df,
+  is_car_dead: 0x0119,
+  is_char_shooting: 0x02e0,
+  set_char_health: 0x0223,
+  set_car_health: 0x0224,
+  set_char_proofs: 0x02ab,
+  set_car_proofs: 0x02ac,
 };
 
 function resolveHighLevelSannyStatement(
@@ -2195,6 +2401,7 @@ function extractOperands(
 
   let hasAssignOp = false;
   const valueTokens: Token[] = [];
+  const identTokens: Token[] = [];
   for (const t of tokens) {
     if (t.kind === 'op') {
       if (t.raw === '=') hasAssignOp = true;
@@ -2204,34 +2411,22 @@ function extractOperands(
       continue;
     }
     if (t.kind === 'ident') {
-      const lower = t.raw.toLowerCase();
-      if (
-        def.isSbl ||
-        templateLiterals.has(lower) ||
-        lower === def.name.toLowerCase() ||
-        lower === 'ms' ||
-        lower === 'and' ||
-        lower === 'or' ||
-        lower === 'jf' ||
-        lower === 'else_jump' ||
-        lower === 'goto' ||
-        lower === 'request_model' ||
-        lower === 'script_name' ||
-        lower === 'print_help_string' ||
-        lower === 'model_available' ||
-        lower === 'destroy_actor' ||
-        lower === 'as_actor'
-      ) {
-        continue;
-      }
-      return {
-        error: `Parámetro o palabra clave no válida '${t.raw}' para ${def.hex} (${def.name})`,
-      };
+      identTokens.push(t);
+      continue;
     }
     valueTokens.push(t);
   }
 
   if (!def.vararg && valueTokens.length !== def.scmParams.length) {
+    const suspicious = identTokens.find((it) => {
+      const low = it.raw.toLowerCase();
+      return !templateLiterals.has(low) && low !== def.name.toLowerCase() && !MNEMONIC_TO_OPCODE[low];
+    });
+    if (valueTokens.length < def.scmParams.length && suspicious) {
+      return {
+        error: `Opcode ${def.hex} (${def.name}) espera ${def.scmParams.length} parámetro(s); revisa '${suspicious.raw}' (¿falta #, $, @ o comillas?)`,
+      };
+    }
     return {
       error: `Opcode ${def.hex} (${def.name}) espera ${def.scmParams.length} parámetro(s), recibió ${valueTokens.length}`,
     };
@@ -2242,8 +2437,8 @@ function extractOperands(
     };
   }
 
-  // SBL commands written without `=` pass arguments in natural SCM order (inputs..., outputs...)
-  if (def.isSbl && !hasAssignOp) {
+  // Commands written without `=` pass arguments in natural SCM order (inputs..., outputs...)
+  if ((def.isSbl || def.template.includes('=')) && !hasAssignOp) {
     const orderedDirect: { token: Token; expectedType: ParamType }[] = [];
     for (let i = 0; i < def.scmParams.length; i++) {
       orderedDirect.push({ token: valueTokens[i], expectedType: def.scmParams[i].type });

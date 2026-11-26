@@ -53,6 +53,7 @@
 
   const QUICK_OPCODES = [
     { label: '{$CLEO .csa}', insert: '{$CLEO .csa}\n0000: NOP\n' },
+    { label: '{$CLEO .csi}', insert: '{$CLEO .csi}\n0000: NOP\n' },
     { label: '0001: wait', insert: '0001: wait 250 ms' },
     { label: '03A4: thread', insert: "03A4: thread 'MYMOD'" },
     { label: '$PLAYER_ACTOR', insert: '$PLAYER_ACTOR' },
@@ -112,10 +113,8 @@
     projects: [],
     openTabs: [],
     activeTabId: null,
-    selectedDetectedId: null,
     filesFilter: 'all',
-    selectedFileId: null,
-    newModalFormat: 'csa'
+    selectedFileId: null
   };
 
   const dom = {
@@ -151,17 +150,9 @@
     codeTextarea: document.getElementById('code-textarea'),
     opcodesChips: document.getElementById('opcodes-chips'),
     btnCompile: document.getElementById('btn-compile'),
-    btnSave: document.getElementById('btn-save'),
     consoleStatusIcon: document.getElementById('console-status-icon'),
     consoleErrorPill: document.getElementById('console-error-pill'),
     consoleBody: document.getElementById('console-body'),
-    detectedSection: document.getElementById('detected-section'),
-    detectedCount: document.getElementById('detected-count'),
-    detectedList: document.getElementById('detected-files-list'),
-    editorPreviewCard: document.getElementById('editor-preview-card'),
-    editorPreviewTitle: document.getElementById('editor-preview-title'),
-    editorPreviewCode: document.getElementById('editor-preview-code'),
-    btnPreviewToEditor: document.getElementById('btn-preview-to-editor'),
     inspectorFilename: document.getElementById('inspector-filename'),
     inspectorStats: document.getElementById('inspector-stats'),
     inspectorHexRows: document.getElementById('inspector-hex-rows'),
@@ -184,7 +175,6 @@
     modalNewFile: document.getElementById('modal-new-file'),
     newFileName: document.getElementById('new-file-name'),
     newFileDesc: document.getElementById('new-file-desc'),
-    fmtChoices: Array.from(document.querySelectorAll('.fmt-choice')),
     btnModalCancel: document.getElementById('btn-modal-cancel'),
     btnModalCreate: document.getElementById('btn-modal-create'),
     modalApiKey: document.getElementById('modal-api-key'),
@@ -278,7 +268,66 @@
   }
 
   function highlightCleoSource(code) {
-    return code.split('\n').map(highlightCleoLine).join('\n');
+    const lines = code.split('\n');
+    let inSlashStar = false;
+    let inCurly = false;
+    return lines
+      .map((line) => {
+        if (inSlashStar) {
+          const endIdx = line.indexOf('*/');
+          if (endIdx === -1) {
+            return '<span class="tok-comment">' + escapeHtml(line) + '</span>';
+          }
+          inSlashStar = false;
+          const head = line.slice(0, endIdx + 2);
+          const rest = line.slice(endIdx + 2);
+          return '<span class="tok-comment">' + escapeHtml(head) + '</span>' + highlightCleoLine(rest);
+        }
+        if (inCurly) {
+          const endIdx = line.indexOf('}');
+          if (endIdx === -1) {
+            return '<span class="tok-comment">' + escapeHtml(line) + '</span>';
+          }
+          inCurly = false;
+          const head = line.slice(0, endIdx + 1);
+          const rest = line.slice(endIdx + 1);
+          return '<span class="tok-comment">' + escapeHtml(head) + '</span>' + highlightCleoLine(rest);
+        }
+        const trimmed = line.trim();
+        if (trimmed.startsWith('/*') && !trimmed.includes('*/')) {
+          inSlashStar = true;
+          return '<span class="tok-comment">' + escapeHtml(line) + '</span>';
+        }
+        if (trimmed.startsWith('{') && !trimmed.startsWith('{$') && !trimmed.includes('}')) {
+          inCurly = true;
+          return '<span class="tok-comment">' + escapeHtml(line) + '</span>';
+        }
+        return highlightCleoLine(line);
+      })
+      .join('\n');
+  }
+
+  function detectFormatFromCode(code, fallbackFormat) {
+    if (!code) return fallbackFormat === 'csi' ? 'csi' : 'csa';
+    const cleaned = code
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\{(?!\$)[\s\S]*?\}/g, '')
+      .replace(/(?:\/\/|;).*$/gm, '');
+    const m = /\{\$CLEO(?:\s+\.(csa|csi|cs))?\}/i.exec(cleaned);
+    if (m) {
+      if (m[1] && m[1].toLowerCase() === 'csi') return 'csi';
+      return 'csa';
+    }
+    return 'csa';
+  }
+
+  function syncTabFormatFromSource(tab) {
+    if (!tab) return;
+    const detected = detectFormatFromCode(tab.sourceCode, tab.format);
+    if (tab.format !== detected) {
+      tab.format = detected;
+      tab.fileName = tab.fileName.replace(/\.(csa|csi)$/i, '') + '.' + detected;
+    }
   }
 
   function getActiveTab() {
@@ -286,18 +335,24 @@
   }
 
   function computeRealProjectMetrics(project) {
-    if (project.byteSize > 0 && project.compiledBase64) {
+    const detectedFormat = detectFormatFromCode(project.sourceCode, project.format);
+    const normalizedFileName = project.fileName
+      ? project.fileName.replace(/\.(csa|csi)$/i, '') + '.' + detectedFormat
+      : `mod.${detectedFormat}`;
+    if (project.byteSize > 0 && project.compiledBase64 && project.format === detectedFormat) {
       return project;
     }
-    const res = Cleo.compileCleoScript(project.sourceCode, project.format);
+    const res = Cleo.compileCleoScript(project.sourceCode, detectedFormat);
     if (res.success) {
       return {
         ...project,
+        format: res.format,
+        fileName: normalizedFileName,
         compiledBase64: bytesToBase64(res.bytes),
         byteSize: res.byteLength
       };
     }
-    return project;
+    return { ...project, format: detectedFormat, fileName: normalizedFileName };
   }
 
   function updateApiKeyIndicator() {
@@ -375,7 +430,6 @@
     dom.segInspect.setAttribute('aria-selected', mode === 'inspect' ? 'true' : 'false');
     dom.editorCodePane.classList.toggle('hidden', mode !== 'code');
     dom.editorInspectPane.classList.toggle('hidden', mode !== 'inspect');
-    renderDetectedFiles();
     if (mode === 'inspect') {
       renderBinaryInspector();
     }
@@ -475,12 +529,14 @@
       state.editorSubMode = 'code';
       dom.codeTextarea.value = '';
       updateCodeVisuals('');
-      renderDetectedFiles();
       return;
     }
 
     const active = getActiveTab();
     if (!active) return;
+
+    syncTabFormatFromSource(active);
+    renderOpenTabs();
 
     if (dom.codeTextarea.value !== active.sourceCode) {
       dom.codeTextarea.value = active.sourceCode;
@@ -491,9 +547,32 @@
       active.lastCompileResult = Cleo.compileCleoScript(active.sourceCode, active.format);
     }
     renderConsole(active.lastCompileResult, active);
-    renderDetectedFiles();
     if (state.editorSubMode === 'inspect') {
       renderBinaryInspector();
+    }
+  }
+
+  function persistCompiledProject(active, res) {
+    const existing = state.projects.find((p) => p.id === active.id);
+    const projectToSave = {
+      id: active.id,
+      fileName: active.fileName,
+      format: res.format,
+      description: (existing && existing.description) || active.description || `Script .${res.format.toUpperCase()} compilado en CLEO Studio`,
+      sourceCode: active.sourceCode,
+      compiledBase64: bytesToBase64(res.bytes),
+      byteSize: res.byteLength,
+      updatedAt: Date.now()
+    };
+
+    const idx = state.projects.findIndex((p) => p.id === active.id);
+    if (idx >= 0) {
+      state.projects[idx] = projectToSave;
+    } else {
+      state.projects.unshift(projectToSave);
+    }
+    if (window.AndroidBridge && window.AndroidBridge.saveProject) {
+      window.AndroidBridge.saveProject(JSON.stringify(projectToSave));
     }
   }
 
@@ -501,19 +580,30 @@
     const active = getActiveTab();
     if (!active) return;
     active.sourceCode = dom.codeTextarea.value;
-    const res = Cleo.compileCleoScript(active.sourceCode, active.format);
+    if (!active.sourceCode.trim()) {
+      if (!silent) {
+        window.showToast('Escribe código CLEO antes de compilar.', true);
+      }
+      return;
+    }
+    const detectedFmt = detectFormatFromCode(active.sourceCode, active.format);
+    const res = Cleo.compileCleoScript(active.sourceCode, detectedFmt);
     active.lastCompileResult = res;
     if (res.success) {
       active.format = res.format;
-      if (!active.fileName.toLowerCase().endsWith('.' + res.format)) {
-        active.fileName = active.fileName.replace(/\.(csa|csi)$/i, '') + '.' + res.format;
-      }
+      active.fileName = active.fileName.replace(/\.(csa|csi)$/i, '') + '.' + res.format;
+      active.dirty = false;
+      persistCompiledProject(active, res);
       renderOpenTabs();
       if (!silent) {
-        window.showToast(`Compilado: ${Cleo.formatBytesSize(res.byteLength)} (${res.compileTimeMs} ms)`, false);
+        window.showToast(`Compilado y guardado: ${Cleo.formatBytesSize(res.byteLength)} (${res.compileTimeMs} ms)`, false);
       }
-    } else if (!silent) {
-      window.showToast(`Error de compilación (${res.errors.length})`, true);
+    } else {
+      syncTabFormatFromSource(active);
+      renderOpenTabs();
+      if (!silent) {
+        window.showToast(`Error de compilación (${res.errors.length}) · No guardado`, true);
+      }
     }
     renderConsole(res, active);
     if (state.editorSubMode === 'inspect') {
@@ -669,55 +759,6 @@
     });
   }
 
-  function renderDetectedFiles() {
-    if (state.projects.length === 0 || (state.openTabs.length > 0 && state.editorSubMode === 'inspect')) {
-      dom.detectedSection.classList.add('hidden');
-      return;
-    }
-    dom.detectedSection.classList.remove('hidden');
-    const items = state.projects.slice(0, 4);
-    dom.detectedCount.textContent = `${state.projects.length} ${state.projects.length === 1 ? 'mod' : 'mods'}`;
-    dom.detectedList.innerHTML = '';
-
-    items.forEach((proj) => {
-      const card = document.createElement('div');
-      card.className = 'file-card' + (proj.id === state.selectedDetectedId ? ' selected' : '');
-      const sizeStr = proj.byteSize > 0 ? Cleo.formatBytesSize(proj.byteSize) : 'Sin compilar';
-      card.innerHTML = `
-        <div class="file-card-top">
-          <div class="file-card-name-group">
-            <span class="ext-badge">.${escapeHtml(proj.format.toUpperCase())}</span>
-            <span class="file-card-name">${escapeHtml(proj.fileName)}</span>
-          </div>
-          <span class="file-card-size">${escapeHtml(sizeStr)}</span>
-        </div>
-        <p class="file-card-desc">${escapeHtml(proj.description || 'Script CLEO para GTA San Andreas Android.')}</p>
-      `;
-      card.addEventListener('click', () => {
-        state.selectedDetectedId = proj.id;
-        renderDetectedFiles();
-        renderEditorPreview(proj);
-      });
-      dom.detectedList.appendChild(card);
-    });
-
-    const selected = state.projects.find((p) => p.id === state.selectedDetectedId) || state.projects[0];
-    if (selected) {
-      state.selectedDetectedId = selected.id;
-      renderEditorPreview(selected);
-    } else {
-      dom.editorPreviewCard.classList.add('hidden');
-    }
-  }
-
-  function renderEditorPreview(project) {
-    dom.editorPreviewCard.classList.remove('hidden');
-    dom.editorPreviewTitle.textContent = `Vista previa: ${project.fileName}`;
-    const previewLines = project.sourceCode.split('\n').slice(0, 6).join('\n');
-    dom.editorPreviewCode.innerHTML = highlightCleoSource(previewLines);
-    dom.btnPreviewToEditor.onclick = () => openProjectInEditor(project, true);
-  }
-
   function renderFilesView() {
     const allCount = state.projects.length;
     const csaCount = state.projects.filter((p) => p.format === 'csa').length;
@@ -859,55 +900,10 @@
     if (active) {
       active.sourceCode = ta.value;
       active.dirty = true;
+      syncTabFormatFromSource(active);
       renderOpenTabs();
     }
     updateCodeVisuals(ta.value);
-  }
-
-  function saveCurrentTab() {
-    const active = getActiveTab();
-    if (!active) return;
-    active.sourceCode = dom.codeTextarea.value;
-    if (!active.sourceCode.trim()) {
-      window.showToast('Escribe algún código CLEO antes de guardar.', true);
-      return;
-    }
-
-    const res = Cleo.compileCleoScript(active.sourceCode, active.format);
-    active.lastCompileResult = res;
-
-    const existing = state.projects.find((p) => p.id === active.id);
-    const projectToSave = {
-      id: active.id,
-      fileName: active.fileName,
-      format: res.success ? res.format : active.format,
-      description: (existing && existing.description) || active.description || 'Script CLEO personalizado',
-      sourceCode: active.sourceCode,
-      compiledBase64: res.success ? bytesToBase64(res.bytes) : '',
-      byteSize: res.success ? res.byteLength : 0,
-      updatedAt: Date.now()
-    };
-
-    const idx = state.projects.findIndex((p) => p.id === active.id);
-    if (idx >= 0) {
-      state.projects[idx] = projectToSave;
-    } else {
-      state.projects.unshift(projectToSave);
-    }
-    active.dirty = false;
-    renderOpenTabs();
-    renderConsole(res, active);
-    renderDetectedFiles();
-
-    if (window.AndroidBridge && window.AndroidBridge.saveProject) {
-      window.AndroidBridge.saveProject(JSON.stringify(projectToSave));
-    }
-    window.showToast(
-      res.success
-        ? `Guardado (${Cleo.formatBytesSize(res.byteLength)})`
-        : 'Código guardado (con errores pendientes)',
-      false
-    );
   }
 
   function exportCompiledBytes(fileName, uint8) {
@@ -933,7 +929,6 @@
   function openNewFileModal() {
     dom.newFileName.value = '';
     dom.newFileDesc.value = '';
-    setModalFormat('csa');
     dom.modalNewFile.classList.remove('hidden');
     setTimeout(() => dom.newFileName.focus(), 50);
   }
@@ -942,25 +937,19 @@
     dom.modalNewFile.classList.add('hidden');
   }
 
-  function setModalFormat(fmt) {
-    state.newModalFormat = fmt;
-    dom.fmtChoices.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.fmt === fmt);
-    });
-  }
-
   function createNewFileFromModal() {
     let rawName = dom.newFileName.value.trim() || 'nuevo_mod';
+    const explicitExtMatch = /\.(csa|csi)$/i.exec(rawName);
+    const fmt = explicitExtMatch ? explicitExtMatch[1].toLowerCase() : 'csa';
     rawName = rawName.replace(/\.(csa|csi)$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '_');
-    const fmt = state.newModalFormat;
     const fileName = `${rawName}.${fmt}`;
     const threadName = rawName.toUpperCase().slice(0, 7) || 'MYMOD';
-    const desc = dom.newFileDesc.value.trim() || `Script .${fmt.toUpperCase()} creado en CLEO Studio.`;
+    const desc = dom.newFileDesc.value.trim() || `Script CLEO creado en CLEO Studio.`;
 
     const starterCode =
-      fmt === 'csa'
-        ? `{$CLEO .csa}\n0000: NOP\n03A4: thread '${threadName}'\n\n:MAIN_LOOP\n0001: wait 250 ms\n0002: jump @MAIN_LOOP`
-        : `{$CLEO .csi}\n0000: NOP\n03A4: thread '${threadName}'\n0ACD: show_text_highpriority "Mod activado" time 2000\n0A93: end_custom_thread`;
+      fmt === 'csi'
+        ? `{$CLEO .csi}\n0000: NOP\n03A4: thread '${threadName}'\n0ACD: show_text_highpriority "Mod activado" time 2000\n0A93: end_custom_thread`
+        : `{$CLEO .csa}\n0000: NOP\n03A4: thread '${threadName}'\n\n:MAIN_LOOP\n0001: wait 250 ms\n0002: jump @MAIN_LOOP`;
 
     const proj = computeRealProjectMetrics({
       id: 'proj_' + Date.now(),
@@ -974,9 +963,6 @@
     });
 
     state.projects.unshift(proj);
-    if (window.AndroidBridge && window.AndroidBridge.saveProject) {
-      window.AndroidBridge.saveProject(JSON.stringify(proj));
-    }
     closeNewFileModal();
     openProjectInEditor(proj, true);
     window.showToast(`Creado ${fileName}`, false);
@@ -1102,22 +1088,12 @@
     dom.segCode.addEventListener('click', () => setEditorSubMode('code'));
     dom.segInspect.addEventListener('click', () => setEditorSubMode('inspect'));
 
-    dom.activeFormatBadge.addEventListener('click', () => {
-      const active = getActiveTab();
-      if (!active) return;
-      const nextFmt = active.format === 'csa' ? 'csi' : 'csa';
-      active.format = nextFmt;
-      active.fileName = active.fileName.replace(/\.(csa|csi)$/i, '') + '.' + nextFmt;
-      active.sourceCode = active.sourceCode.replace(/\{\$CLEO\s+\.(csa|csi)\}/i, `{$CLEO .${nextFmt}}`);
-      active.dirty = true;
-      syncEditorToActiveTab();
-    });
-
     dom.codeTextarea.addEventListener('input', () => {
       const active = getActiveTab();
       if (active) {
         active.sourceCode = dom.codeTextarea.value;
         active.dirty = true;
+        syncTabFormatFromSource(active);
         renderOpenTabs();
       }
       updateCodeVisuals(dom.codeTextarea.value);
@@ -1130,7 +1106,6 @@
     });
 
     dom.btnCompile.addEventListener('click', () => runCompile(false));
-    dom.btnSave.addEventListener('click', saveCurrentTab);
 
     dom.btnInspectorExport.addEventListener('click', () => {
       const active = getActiveTab();
@@ -1159,9 +1134,6 @@
     dom.btnModalCreate.addEventListener('click', createNewFileFromModal);
     dom.modalNewFile.addEventListener('click', (e) => {
       if (e.target === dom.modalNewFile) closeNewFileModal();
-    });
-    dom.fmtChoices.forEach((btn) => {
-      btn.addEventListener('click', () => setModalFormat(btn.dataset.fmt));
     });
 
     dom.filesFilterBar.querySelectorAll('.seg-btn').forEach((btn) => {
@@ -1246,7 +1218,7 @@
           renderOpenTabs();
           runCompile(true);
           if (active.lastCompileResult && active.lastCompileResult.success) {
-            window.showToast(`Corregido con IA y compilado (${Cleo.formatBytesSize(active.lastCompileResult.byteLength)})`, false);
+            window.showToast(`Corregido con IA, compilado y guardado (${Cleo.formatBytesSize(active.lastCompileResult.byteLength)})`, false);
           } else {
             window.showToast('Código actualizado por IA; revisa los detalles restantes.', true);
           }
@@ -1288,7 +1260,6 @@
     try {
       const list = JSON.parse(arrayJson).map(computeRealProjectMetrics);
       state.projects = list;
-      renderDetectedFiles();
       if (state.activeTab === 'files') {
         renderFilesView();
       }
@@ -1301,7 +1272,7 @@
       const fileName = payload.fileName || 'imported.csa';
       const bytes = base64ToBytes(payload.base64Bytes || '');
       const lower = fileName.toLowerCase();
-      const fmt = lower.endsWith('.csi') ? 'csi' : 'csa';
+      let fmt = lower.endsWith('.csi') ? 'csi' : 'csa';
 
       let sourceCode = '';
       let isDisassembled = false;
@@ -1309,6 +1280,7 @@
 
       if (lower.endsWith('.txt') || lower.endsWith('.scm')) {
         sourceCode = new TextDecoder('utf-8').decode(bytes);
+        fmt = detectFormatFromCode(sourceCode, fmt);
         description = 'Script de texto importado desde el dispositivo.';
       } else {
         const dis = Cleo.disassembleCleoBinary(bytes, fmt);
@@ -1325,9 +1297,13 @@
         }
       }
 
+      const normalizedImportName = (lower.endsWith('.txt') || lower.endsWith('.scm'))
+        ? fileName.replace(/\.(txt|scm)$/i, '') + '.' + fmt
+        : fileName;
+
       const importedProj = {
         id: 'imp_' + Date.now(),
-        fileName,
+        fileName: normalizedImportName,
         format: fmt,
         description,
         sourceCode,

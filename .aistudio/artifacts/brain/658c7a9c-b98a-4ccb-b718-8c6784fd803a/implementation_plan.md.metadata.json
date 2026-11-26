@@ -1,6 +1,6 @@
 {
-  "summary":  "Plan de implementación para la pantalla inicial del Editor sin archivos abiertos, cierre completo de pestañas y soporte definitivo de funciones SCM (function ... end) en el compilador CLEO Studio.",
-  "updatedAt":  "2026-11-26T16:38:43.870915120Z",
+  "summary":  "Plan for auto-detecting .csa/.csi format from script directives, streamlining the Editor toolbar (single Compilar button that auto-saves on 0 errors, no inline saved files list), and adding definitive Sanny Builder compatibility (multiline comments, flexible opcode mnemonics, natural parameter ordering, inline compound conditions, and CLEO 4 opcodes).",
+  "updatedAt":  "2026-11-26T18:24:45.001684315Z",
   "requestFeedback":  true,
   "userFacing":  true
 }
