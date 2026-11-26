@@ -4,6 +4,9 @@ import {
   compileCleoScript,
   disassembleCleoBinary,
   formatBytesSize,
+  loadExternalCatalog,
+  clearExternalCatalog,
+  getCatalogStats,
 } from './cleo_engine.ts';
 
 test('compiles spawn_infernus.csa into valid SCM bytes and disassembles back cleanly', () => {
@@ -246,5 +249,206 @@ test('compiles unknown 4-hex opcode and disassembles via heuristic alignment', (
   assert.equal(dis.instructionCount, 3);
   assert.match(dis.source, /06E7: 0@ 100 1\.5 'TEST'/);
   assert.match(dis.source, /0A93: end_custom_thread/);
+});
+
+test('compiles SCM arrays, string variables, switch/case/default, inc/dec, var-to-var math, and numeric model IDs', () => {
+  const src = `{$CLEO .csa}
+{$NOSOURCE}
+0000: NOP
+03A4: thread 'EXTEND'
+0@ = 1
+1@ = 2
+inc(0@)
+0@++
+dec(1@)
+1@--
+0@ += 1@
+$CAR /= $TEMP
+0247: load_model #411
+0AD3: string_format s$MSG format "Val=%d" 0@(1@,5i)
+0AD3: string_format 2@s format "Arr=%f" $ARR($TEMP,4f)
+0AD3: string_format v$LONG format "Long=%s" 3@v
+switch 0@
+  case 1
+    wait 10
+  case 2
+    wait 20
+  default
+    wait 30
+end
+0A93: end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /005A: 0@ \+= 1@/);
+  assert.match(dis.source, /0070: \$CAR \/= \$TEMP/);
+  assert.match(dis.source, /0247: load_model #INFERNUS/);
+  assert.match(dis.source, /0@\(1@,5i\)/);
+  assert.match(dis.source, /\$\d+\(\$TEMP,4f\)/);
+  assert.match(dis.source, /2@s/);
+  assert.match(dis.source, /3@v/);
+  assert.match(dis.source, /0A93: end_custom_thread/);
+});
+
+test('loads external GitHub Sanny Builder catalog, resolves Class.Method, mnemonics, and enums', () => {
+  clearExternalCatalog();
+  const stats = loadExternalCatalog({
+    source: 'Sanny Builder Library (GitHub)',
+    syncedAt: 1700000000000,
+    commands: [
+      {
+        id: 0x04ed,
+        name: 'REQUEST_ANIMATION',
+        cls: 'Streaming',
+        member: 'RequestAnimation',
+        inputs: ['shortstr'],
+        outputs: [],
+      },
+      {
+        id: 0x04ee,
+        name: 'HAS_ANIMATION_LOADED',
+        cls: 'Streaming',
+        member: 'HasAnimationLoaded',
+        inputs: ['shortstr'],
+        outputs: [],
+        isCondition: true,
+      },
+      {
+        id: 0x0605,
+        name: 'TASK_PLAY_ANIM',
+        cls: 'Task',
+        member: 'PlayAnim',
+        inputs: ['var', 'shortstr', 'shortstr', 'float', 'int', 'int', 'int', 'int', 'int'],
+        outputs: [],
+      },
+      {
+        id: 0x02c0,
+        name: 'GET_CHAR_COORDINATES',
+        cls: 'Char',
+        member: 'GetCoordinates',
+        inputs: ['var'],
+        outputs: ['var', 'var', 'var'],
+      },
+      {
+        id: 0x0470,
+        name: 'GET_CURRENT_CHAR_WEAPON',
+        cls: 'Char',
+        member: 'GetCurrentWeapon',
+        inputs: ['var'],
+        outputs: ['var'],
+      },
+    ],
+    enums: {
+      WeaponType: { AK47: 30, M4: 31 },
+    },
+  });
+
+  assert.equal(stats.enumCount, 2);
+  assert.equal(getCatalogStats().synced, true);
+
+  const src = `{$CLEO .csi}
+NOP
+thread 'SBLTST'
+Streaming.RequestAnimation('BOMBER')
+while not Streaming.HasAnimationLoaded('BOMBER')
+  wait 0
+end
+0605: task_play_anim $PLAYER_ACTOR anim 'BOM_PLANT' IFP 'BOMBER' framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+$POS_X, $POS_Y, $POS_Z = Char.GetCoordinates($PLAYER_ACTOR)
+0@ = Actor.GetCurrentWeapon($PLAYER_ACTOR)
+if 0@ == WeaponType.AK47 then
+  wait 100
+end
+end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csi');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csi');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /04ED: request_animation 'BOMBER'/);
+  assert.match(dis.source, /not 04EE: has_animation_loaded 'BOMBER'/);
+  assert.match(dis.source, /0605: task_play_anim \$PLAYER_ACTOR "BOM_PLANT" 'BOMBER'/);
+  assert.match(dis.source, /0470: 0@ = get_current_char_weapon \$PLAYER_ACTOR/);
+  assert.match(dis.source, /0039: 0@ == 30/);
+
+  clearExternalCatalog();
+  assert.equal(getCatalogStats().synced, false);
+});
+
+test('compiles Sanny Builder function/ret/end with forward calls, Float params, multi-return, and safety returns', () => {
+  const src = `{$CLEO .csa}
+NOP
+thread 'FNTEST'
+0@ = CalcScore(10, 2.5)
+1@, 2@ = SwapPair(5, 9)
+HelperNoReturn($PLAYER_ACTOR)
+if IsPositive(0@) then
+  wait 50
+end
+
+function CalcScore(base: Int, mult: Float): Int
+  if base < 0 then
+    ret 0
+  end
+  mult = 4
+  base += 2
+  ret base
+end
+
+function SwapPair(a: Int, b: Int)
+  ret b, a
+end
+
+function HelperNoReturn(actor: Int)
+  wait 10
+end
+
+function IsPositive(val: Int)
+  if val > 0 then
+    return_true
+    ret
+  end
+  return_false
+end`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  // Forward calls lowered to 0AB1: cleo_call
+  assert.match(dis.source, /0AB1: cleo_call @L_/);
+  // Safety end_custom_thread emitted before hoisted function bodies
+  assert.match(dis.source, /0A93: end_custom_thread/);
+  // Typed Float parameter 'mult: Float' with 'mult = 4' compiled as float 4.0 (0007)
+  assert.match(dis.source, /0007: 1@ = 4\.0/);
+  // Explicit ret and auto-emitted cleo_return 0
+  assert.match(dis.source, /0AB2: cleo_return 1 0@/);
+  assert.match(dis.source, /0AB2: cleo_return 2 1@ 0@/);
+  assert.match(dis.source, /0AB2: cleo_return 0/);
+
+  // Re-compile disassembled binary to verify exact roundtrip
+  const recomp = compileCleoScript(dis.source, 'csa');
+  assert.equal(recomp.success, true, `Recompile errors: ${JSON.stringify(recomp.errors)}`);
+  assert.deepEqual(recomp.bytes, res.bytes);
+});
+
+test('reports clear errors for ret outside function and nested function definitions', () => {
+  const badSrc = `{$CLEO .csa}
+NOP
+ret 1
+function Outer()
+  function Inner()
+  end
+end`;
+
+  const res = compileCleoScript(badSrc, 'csa');
+  assert.equal(res.success, false);
+  assert.ok(res.errors.some((e) => e.line === 3 && /ret/i.test(e.message)));
+  assert.ok(res.errors.some((e) => e.line === 5 && /anidar/i.test(e.message)));
 });
 

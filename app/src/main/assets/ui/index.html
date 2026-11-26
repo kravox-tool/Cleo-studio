@@ -25,6 +25,13 @@
       </div>
 
       <div class="header-actions">
+        <button id="btn-sbl-github" class="key-pill" type="button" aria-label="Sincronizar biblioteca Sanny Builder desde GitHub" title="Biblioteca Sanny Builder (GitHub)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+          </svg>
+          <span id="sbl-sync-dot" class="key-dot" aria-hidden="true"></span>
+        </button>
+
         <button id="btn-api-key" class="key-pill" type="button" aria-label="Configurar API Key de Google AI Studio" title="API Key de Google AI Studio">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
@@ -53,137 +60,160 @@
     <main class="main-viewport">
       <!-- ==================== VIEW: EDITOR ==================== -->
       <section id="view-editor" class="view-panel active" aria-label="Editor CLEO">
-        <!-- Segmented Switcher: Editor CLEO | Ver .csa/.csi -->
-        <div class="segmented-bar" role="tablist">
-          <button id="seg-code" class="seg-btn active" type="button" role="tab" aria-selected="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Empty Gate (shown when no file tab is open) -->
+        <div id="editor-empty-gate" class="empty-state-card editor-gate-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="16 18 22 12 16 6"></polyline>
               <polyline points="8 6 2 12 8 18"></polyline>
             </svg>
-            <span>Editor CLEO</span>
-          </button>
-          <button id="seg-inspect" class="seg-btn" type="button" role="tab" aria-selected="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="9" y1="15" x2="15" y2="15"></line>
-            </svg>
-            <span>Ver .csa/.csi</span>
-          </button>
-        </div>
-
-        <!-- Open File Tabs + Active Format Badge -->
-        <div class="open-files-row">
-          <div id="open-tabs-strip" class="open-tabs-strip" role="tablist"></div>
-          <button id="active-format-badge" class="format-badge-btn" type="button" title="Cambiar formato .CSA / .CSI">.CSA</button>
-        </div>
-
-        <!-- Mode A: Code Editor -->
-        <div id="editor-code-pane">
-          <div class="editor-card">
-            <div class="editor-card-header">
-              <span class="editor-mode-label">Motor CLEO · Modo Android</span>
-              <span id="editor-line-count" class="editor-line-count">1 línea</span>
-            </div>
-
-            <div class="code-workspace">
-              <div id="line-numbers" class="line-numbers" aria-hidden="true">01</div>
-              <div class="code-overlay-wrap">
-                <pre id="code-highlight" class="code-highlight" aria-hidden="true"><code id="code-highlight-inner"></code></pre>
-                <textarea
-                  id="code-textarea"
-                  class="code-textarea"
-                  spellcheck="false"
-                  autocapitalize="off"
-                  autocomplete="off"
-                  autocorrect="off"
-                  wrap="off"
-                  placeholder="{$CLEO .csa}&#10;0000: NOP&#10;03A4: thread 'MIMOD'"
-                  aria-label="Editor de código CLEO"
-                ></textarea>
-              </div>
-            </div>
-
-            <div class="opcodes-bar">
-              <span class="opcodes-label">Opcodes:</span>
-              <div id="opcodes-chips" class="opcodes-chips"></div>
+          </div>
+          <h2 class="empty-title">Crea o abre un script CLEO</h2>
+          <p class="empty-desc">Primero crea un archivo nuevo, abre un .csa/.csi real de tu dispositivo o elige una plantilla para abrir el editor.</p>
+          <div class="editor-gate-actions">
+            <button id="btn-editor-gate-new" class="btn-primary-sm" type="button">+ Crear nuevo archivo</button>
+            <div class="editor-gate-secondary-row">
+              <button id="btn-editor-gate-open" class="btn-outline-sm" type="button">Abrir .csa / .csi</button>
+              <button id="btn-editor-gate-tpl" class="btn-soft-sm" type="button">Plantillas</button>
             </div>
           </div>
+        </div>
 
-          <!-- Action Buttons: Compilar mod | Guardar -->
-          <div class="action-row">
-            <button id="btn-compile" class="btn-primary" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        <!-- Active Editor Workspace (hidden until at least one file is open) -->
+        <div id="editor-active-shell" class="editor-active-shell hidden">
+          <!-- Segmented Switcher: Editor CLEO | Ver .csa/.csi -->
+          <div class="segmented-bar" role="tablist">
+            <button id="seg-code" class="seg-btn active" type="button" role="tab" aria-selected="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
               </svg>
-              <span>Compilar mod</span>
+              <span>Editor CLEO</span>
             </button>
-            <button id="btn-save" class="btn-soft" type="button">
+            <button id="seg-inspect" class="seg-btn" type="button" role="tab" aria-selected="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                <polyline points="7 3 7 8 15 8"></polyline>
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
               </svg>
-              <span>Guardar</span>
+              <span>Ver .csa/.csi</span>
             </button>
           </div>
 
-          <!-- Compiler Console -->
-          <div class="console-card">
-            <div class="console-header">
-              <div class="console-title-wrap">
-                <span id="console-status-icon" class="console-icon ok" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <polyline points="9 12.5 11.2 14.7 15.5 9.8"></polyline>
-                  </svg>
-                </span>
-                <span class="console-title">Consola del compilador</span>
-              </div>
-              <span id="console-error-pill" class="status-pill ok">Listo</span>
-            </div>
-            <div id="console-body" class="console-body"></div>
+          <!-- Open File Tabs + New Tab + Active Format Badge -->
+          <div class="open-files-row">
+            <div id="open-tabs-strip" class="open-tabs-strip" role="tablist"></div>
+            <button id="btn-editor-new-tab" class="new-tab-btn" type="button" aria-label="Crear nuevo archivo CLEO" title="Nuevo archivo">+</button>
+            <button id="active-format-badge" class="format-badge-btn" type="button" title="Cambiar formato .CSA / .CSI">.CSA</button>
           </div>
 
-          <!-- Real Saved / Imported CLEO Mods (hidden when empty) -->
-          <div id="detected-section" class="hidden">
-            <div class="section-header-row">
-              <h2 class="section-subtitle">Archivos guardados</h2>
-              <span id="detected-count" class="section-meta">0 mods</span>
-            </div>
-            <div id="detected-files-list" class="file-card-list"></div>
-
-            <div id="editor-preview-card" class="preview-card hidden">
-              <div class="preview-header">
-                <span id="editor-preview-title" class="preview-title">Vista previa</span>
-                <button id="btn-preview-to-editor" class="preview-link-btn" type="button">Abrir en editor</button>
+          <!-- Mode A: Code Editor -->
+          <div id="editor-code-pane" class="editor-pane-stack">
+            <div class="editor-card">
+              <div class="editor-card-header">
+                <span id="editor-mode-label" class="editor-mode-label">Motor CLEO · Android</span>
+                <span id="editor-line-count" class="editor-line-count">1 línea</span>
               </div>
-              <pre id="editor-preview-code" class="preview-code"></pre>
+
+              <div class="code-workspace">
+                <div id="line-numbers" class="line-numbers" aria-hidden="true">01</div>
+                <div class="code-overlay-wrap">
+                  <pre id="code-highlight" class="code-highlight" aria-hidden="true"><code id="code-highlight-inner"></code></pre>
+                  <textarea
+                    id="code-textarea"
+                    class="code-textarea"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="off"
+                    autocorrect="off"
+                    wrap="off"
+                    placeholder="{$CLEO .csa}&#10;0000: NOP&#10;03A4: thread 'MIMOD'"
+                    aria-label="Editor de código CLEO"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="opcodes-bar">
+                <span class="opcodes-label">Opcodes:</span>
+                <div id="opcodes-chips" class="opcodes-chips"></div>
+              </div>
+            </div>
+
+            <!-- Action Buttons: Compilar mod | Guardar -->
+            <div class="action-row">
+              <button id="btn-compile" class="btn-primary" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>Compilar mod</span>
+              </button>
+              <button id="btn-save" class="btn-soft" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>Guardar</span>
+              </button>
+            </div>
+
+            <!-- Compiler Console -->
+            <div class="console-card">
+              <div class="console-header">
+                <div class="console-title-wrap">
+                  <span id="console-status-icon" class="console-icon ok" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <polyline points="9 12.5 11.2 14.7 15.5 9.8"></polyline>
+                    </svg>
+                  </span>
+                  <span class="console-title">Consola del compilador</span>
+                </div>
+                <span id="console-error-pill" class="status-pill ok">Listo</span>
+              </div>
+              <div id="console-body" class="console-body"></div>
+            </div>
+          </div>
+
+          <!-- Mode B: Binary / Disassembly Inspector -->
+          <div id="editor-inspect-pane" class="editor-pane-stack hidden">
+            <div class="inspector-summary-card">
+              <div class="inspector-top">
+                <div>
+                  <h2 id="inspector-filename" class="inspector-title">nuevo_mod.csa</h2>
+                  <p id="inspector-stats" class="inspector-meta">Sin compilar aún</p>
+                </div>
+                <div class="inspector-actions">
+                  <button id="btn-inspector-export" class="btn-mini-primary" type="button">Descargar</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="inspector-table-card">
+              <div class="inspector-table-head">
+                <span>Offset</span>
+                <span>Bytes Hex (SCM)</span>
+                <span>Instrucción decodificada</span>
+              </div>
+              <div id="inspector-hex-rows" class="inspector-hex-rows"></div>
             </div>
           </div>
         </div>
 
-        <!-- Mode B: Binary / Disassembly Inspector -->
-        <div id="editor-inspect-pane" class="hidden">
-          <div class="inspector-summary-card">
-            <div class="inspector-top">
-              <div>
-                <h2 id="inspector-filename" class="inspector-title">nuevo_mod.csa</h2>
-                <p id="inspector-stats" class="inspector-meta">Sin compilar aún</p>
-              </div>
-              <div class="inspector-actions">
-                <button id="btn-inspector-export" class="btn-mini-primary" type="button">Descargar</button>
-              </div>
-            </div>
+        <!-- Real Saved / Imported CLEO Mods (hidden when empty or inspecting bytes) -->
+        <div id="detected-section" class="editor-pane-stack hidden">
+          <div class="section-header-row">
+            <h2 class="section-subtitle">Archivos guardados</h2>
+            <span id="detected-count" class="section-meta">0 mods</span>
           </div>
+          <div id="detected-files-list" class="file-card-list"></div>
 
-          <div class="inspector-table-card">
-            <div class="inspector-table-head">
-              <span>Offset</span>
-              <span>Bytes Hex (SCM)</span>
-              <span>Instrucción decodificada</span>
+          <div id="editor-preview-card" class="preview-card hidden">
+            <div class="preview-header">
+              <span id="editor-preview-title" class="preview-title">Vista previa</span>
+              <button id="btn-preview-to-editor" class="preview-link-btn" type="button">Abrir en editor</button>
             </div>
-            <div id="inspector-hex-rows" class="inspector-hex-rows"></div>
+            <pre id="editor-preview-code" class="preview-code"></pre>
           </div>
         </div>
       </section>
@@ -331,6 +361,35 @@
         <div class="modal-actions-right">
           <button id="btn-key-cancel" class="btn-outline-sm" type="button">Cancelar</button>
           <button id="btn-key-save" class="btn-primary-sm" type="button">Guardar clave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: GitHub Sanny Builder Library -->
+  <div id="modal-sbl-github" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-sbl-title">
+    <div class="modal-card">
+      <h3 id="modal-sbl-title" class="modal-title">Biblioteca Sanny Builder (GitHub)</h3>
+      <p class="modal-hint">Descarga el catálogo oficial de opcodes, clases y enumeraciones de <strong>sannybuilder/library</strong> (<code>sa_mobile.json</code> y <code>sa.json</code>) para compilar scripts completos sin conexión.</p>
+
+      <div id="sbl-error-banner" class="api-error-banner hidden"></div>
+
+      <div class="sbl-stats-box">
+        <div class="sbl-stat-row">
+          <span>Estado</span>
+          <strong id="sbl-status-summary">Motor integrado (164 opcodes)</strong>
+        </div>
+        <div class="sbl-stat-row">
+          <span>Última sincronización</span>
+          <strong id="sbl-sync-date">Nunca</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions-spread">
+        <button id="btn-sbl-clear" class="btn-danger-sm hidden" type="button">Restablecer</button>
+        <div class="modal-actions-right">
+          <button id="btn-sbl-cancel" class="btn-outline-sm" type="button">Cerrar</button>
+          <button id="btn-sbl-sync" class="btn-primary-sm" type="button">Sincronizar GitHub</button>
         </div>
       </div>
     </div>

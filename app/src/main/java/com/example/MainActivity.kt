@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.ai.GeminiFixClient
 import com.example.bridge.WebBridge
 import com.example.data.CleoRepository
+import com.example.sbl.SannyLibraryManager
 import com.example.security.ApiKeyVault
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private val repository: CleoRepository by lazy { CleoRepository(applicationContext) }
     private val apiKeyVault: ApiKeyVault by lazy { ApiKeyVault(applicationContext) }
     private val geminiFixClient: GeminiFixClient by lazy { GeminiFixClient() }
+    private val sannyLibraryManager: SannyLibraryManager by lazy { SannyLibraryManager(applicationContext) }
     private lateinit var webBridge: WebBridge
 
     private var pendingExportBase64: String? = null
@@ -131,6 +133,7 @@ class MainActivity : ComponentActivity() {
             repository = repository,
             apiKeyVault = apiKeyVault,
             geminiFixClient = geminiFixClient,
+            sannyLibraryManager = sannyLibraryManager,
             scope = lifecycleScope,
             onThemeChanged = { theme -> applySystemBarTheme(theme) },
             onRequestOpenDocument = {

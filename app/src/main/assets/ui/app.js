@@ -64,6 +64,7 @@
     { label: 'if ... then', insert: 'if 0@ == 1\nthen\n  0001: wait 100 ms\nend' },
     { label: 'while', insert: 'while true\n  wait 100\nend' },
     { label: 'for', insert: 'for 0@ = 1 to 10\n  wait 50\nend' },
+    { label: 'function', insert: 'function MiFunc(a: Int)\n  a += 1\n  ret a\nend' },
     { label: 'jf @LOOP', insert: 'jf @LOOP' },
     { label: 'jump @LOOP', insert: 'jump @LOOP' },
     { label: '0A93: end_custom_thread', insert: '0A93: end_custom_thread' }
@@ -73,6 +74,7 @@
     'nop', 'wait', 'jump', 'goto', 'jf', 'else_jump', 'jump_if_false', 'gosub',
     'return', 'if', 'then', 'else', 'end', 'while', 'repeat', 'until', 'for',
     'to', 'downto', 'step', 'break', 'continue', 'const', 'var', 'hex',
+    'function', 'ret',
     'not', 'and', 'or', 'xor', 'true', 'false', 'int', 'float', 'string', 'str',
     'thread', 'script_name', 'load_model', 'request_model', 'release_model',
     'load_requested_models', 'create_car', 'create_actor_pedtype', 'destroy_car',
@@ -94,13 +96,16 @@
     'forward_speed', 'speed', 'can_move', 'ground_z_at',
     'random_int_in_ranges', 'random_float_in_ranges', 'remove_references_to_car',
     'remove_references_to_actor', 'label', 'offset', 'size', 'virtual_protect',
-    'format', 'at', 'ms', 'time'
+    'format', 'at', 'ms', 'time', 'switch', 'case', 'default', 'inc', 'dec',
+    'return_true', 'return_false'
   ]);
+  let DYNAMIC_SANNY_KEYWORDS = new Set(SANNY_KEYWORDS);
 
   const state = {
     theme: 'light',
     hasApiKey: false,
     isAiFixing: false,
+    isSblSyncing: false,
     pendingAiFixAfterKey: false,
     activeTab: 'editor',
     editorSubMode: 'code',
@@ -115,6 +120,8 @@
 
   const dom = {
     html: document.documentElement,
+    btnSblGithub: document.getElementById('btn-sbl-github'),
+    sblSyncDot: document.getElementById('sbl-sync-dot'),
     btnApiKey: document.getElementById('btn-api-key'),
     apiKeyDot: document.getElementById('api-key-dot'),
     themeToggle: document.getElementById('btn-theme-toggle'),
@@ -124,12 +131,19 @@
       files: document.getElementById('view-files'),
       templates: document.getElementById('view-templates')
     },
+    editorEmptyGate: document.getElementById('editor-empty-gate'),
+    editorActiveShell: document.getElementById('editor-active-shell'),
+    btnEditorGateNew: document.getElementById('btn-editor-gate-new'),
+    btnEditorGateOpen: document.getElementById('btn-editor-gate-open'),
+    btnEditorGateTpl: document.getElementById('btn-editor-gate-tpl'),
+    btnEditorNewTab: document.getElementById('btn-editor-new-tab'),
     segCode: document.getElementById('seg-code'),
     segInspect: document.getElementById('seg-inspect'),
     editorCodePane: document.getElementById('editor-code-pane'),
     editorInspectPane: document.getElementById('editor-inspect-pane'),
     openTabsStrip: document.getElementById('open-tabs-strip'),
     activeFormatBadge: document.getElementById('active-format-badge'),
+    editorModeLabel: document.getElementById('editor-mode-label'),
     editorLineCount: document.getElementById('editor-line-count'),
     lineNumbers: document.getElementById('line-numbers'),
     codeHighlight: document.getElementById('code-highlight'),
@@ -180,6 +194,13 @@
     btnKeyClear: document.getElementById('btn-key-clear'),
     btnKeyCancel: document.getElementById('btn-key-cancel'),
     btnKeySave: document.getElementById('btn-key-save'),
+    modalSblGithub: document.getElementById('modal-sbl-github'),
+    sblErrorBanner: document.getElementById('sbl-error-banner'),
+    sblStatusSummary: document.getElementById('sbl-status-summary'),
+    sblSyncDate: document.getElementById('sbl-sync-date'),
+    btnSblClear: document.getElementById('btn-sbl-clear'),
+    btnSblCancel: document.getElementById('btn-sbl-cancel'),
+    btnSblSync: document.getElementById('btn-sbl-sync'),
     toastBanner: document.getElementById('toast-banner')
   };
 
@@ -217,14 +238,14 @@
     if (trimmed.startsWith('//') || trimmed.startsWith(';')) {
       return '<span class="tok-comment">' + escapeHtml(line) + '</span>';
     }
-    if (/^\s*\{\$CLEO/i.test(line)) {
+    if (/^\s*\{\$/.test(line)) {
       return '<span class="tok-dir">' + escapeHtml(line) + '</span>';
     }
     if (/^\s*:[A-Za-z0-9_]+\s*$/.test(line)) {
       return '<span class="tok-label">' + escapeHtml(line) + '</span>';
     }
 
-    const tokenRegex = /('[^']*'|"[^"]*"|\{(?!\$)[^}]*\}|\b(?:not\s+)?[0-9A-Fa-f]{4}:|#[A-Za-z0-9_]+|@[A-Za-z0-9_]+|\$[A-Za-z0-9_]+|\b\d+@|\b-?0x[0-9A-Fa-f]+\b|\b-?\d+\.\d+\b|\b-?\d+\b|\b[A-Za-z]+\.[A-Za-z0-9_]+\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\/\/.*$|;.*$)/g;
+    const tokenRegex = /('[^']*'|"[^"]*"|\{(?!\$)[^}]*\}|\b(?:not\s+)?[0-9A-Fa-f]{4}:|#[A-Za-z0-9_]+|@[A-Za-z0-9_]+|[svSV]?\$[A-Za-z0-9_]+(?:\([^)]+\))?|\b\d+@[svSV]?(?:\([^)]+\))?|\b-?0x[0-9A-Fa-f]+\b|\b-?\d+\.\d+\b|\b-?\d+\b|\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]+\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\/\/.*$|;.*$)/g;
     let out = '';
     let lastIdx = 0;
     let match;
@@ -239,9 +260,9 @@
       else if (tok.endsWith(':')) cls = 'tok-opcode';
       else if (tok.startsWith('#')) cls = 'tok-model';
       else if (tok.startsWith('@')) cls = 'tok-label';
-      else if (tok.startsWith('$') || tok.endsWith('@')) cls = 'tok-var';
+      else if (tok.startsWith('$') || /^[svSV]\$/i.test(tok) || /^\d+@/.test(tok)) cls = 'tok-var';
       else if (/^-?(?:0x|\d)/i.test(tok)) cls = 'tok-num';
-      else if (tok.includes('.') || SANNY_KEYWORDS.has(tok.toLowerCase())) cls = 'tok-sanny';
+      else if (tok.includes('.') || DYNAMIC_SANNY_KEYWORDS.has(tok.toLowerCase())) cls = 'tok-sanny';
 
       if (cls) {
         out += '<span class="' + cls + '">' + escapeHtml(tok) + '</span>';
@@ -264,19 +285,6 @@
     return state.openTabs.find((t) => t.id === state.activeTabId) || state.openTabs[0] || null;
   }
 
-  function createBlankTab() {
-    return {
-      id: 'draft_' + Date.now(),
-      fileName: 'nuevo_mod.csa',
-      format: 'csa',
-      description: 'Script CLEO personalizado.',
-      sourceCode: '',
-      dirty: false,
-      lastCompileResult: null,
-      isBlankDraft: true
-    };
-  }
-
   function computeRealProjectMetrics(project) {
     if (project.byteSize > 0 && project.compiledBase64) {
       return project;
@@ -294,6 +302,44 @@
 
   function updateApiKeyIndicator() {
     dom.apiKeyDot.classList.toggle('configured', state.hasApiKey);
+  }
+
+  function rebuildDynamicKeywords() {
+    const merged = new Set(SANNY_KEYWORDS);
+    if (Cleo.getCatalogKeywords) {
+      const extra = Cleo.getCatalogKeywords();
+      for (let i = 0; i < extra.length; i++) {
+        merged.add(extra[i]);
+      }
+    }
+    DYNAMIC_SANNY_KEYWORDS = merged;
+  }
+
+  function updateCatalogStatusUi() {
+    if (!Cleo.getCatalogStats) return;
+    const stats = Cleo.getCatalogStats();
+    dom.sblSyncDot.classList.toggle('configured', Boolean(stats.synced));
+    dom.editorModeLabel.textContent = stats.synced
+      ? `Sanny Library · ${stats.commandCount} opcodes`
+      : `Motor CLEO · ${stats.commandCount} opcodes`;
+
+    if (dom.sblStatusSummary) {
+      dom.sblStatusSummary.textContent = stats.synced
+        ? `GitHub activo (${stats.commandCount} opcodes)`
+        : `Motor integrado (${stats.commandCount} opcodes)`;
+    }
+    if (dom.sblSyncDate) {
+      dom.sblSyncDate.textContent = stats.synced && stats.syncedAt
+        ? new Date(stats.syncedAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+        : 'Nunca';
+    }
+    if (dom.btnSblClear) {
+      dom.btnSblClear.classList.toggle('hidden', !stats.synced);
+    }
+    if (dom.btnSblSync) {
+      dom.btnSblSync.disabled = state.isSblSyncing;
+      dom.btnSblSync.textContent = state.isSblSyncing ? 'Sincronizando...' : 'Sincronizar GitHub';
+    }
   }
 
   function applyTheme(theme, persist) {
@@ -329,6 +375,7 @@
     dom.segInspect.setAttribute('aria-selected', mode === 'inspect' ? 'true' : 'false');
     dom.editorCodePane.classList.toggle('hidden', mode !== 'code');
     dom.editorInspectPane.classList.toggle('hidden', mode !== 'inspect');
+    renderDetectedFiles();
     if (mode === 'inspect') {
       renderBinaryInspector();
     }
@@ -344,17 +391,15 @@
       label.textContent = tab.fileName + (tab.dirty ? ' •' : '');
       btn.appendChild(label);
 
-      if (state.openTabs.length > 1) {
-        const closeSpan = document.createElement('span');
-        closeSpan.className = 'file-tab-close';
-        closeSpan.textContent = '×';
-        closeSpan.title = 'Cerrar pestaña';
-        closeSpan.addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeOpenTab(tab.id);
-        });
-        btn.appendChild(closeSpan);
-      }
+      const closeSpan = document.createElement('span');
+      closeSpan.className = 'file-tab-close';
+      closeSpan.textContent = '×';
+      closeSpan.title = 'Cerrar pestaña';
+      closeSpan.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeOpenTab(tab.id);
+      });
+      btn.appendChild(closeSpan);
 
       btn.addEventListener('click', () => {
         state.activeTabId = tab.id;
@@ -370,11 +415,13 @@
   }
 
   function closeOpenTab(tabId) {
-    if (state.openTabs.length <= 1) return;
     const idx = state.openTabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return;
     state.openTabs.splice(idx, 1);
-    if (state.activeTabId === tabId) {
+    if (state.openTabs.length === 0) {
+      state.activeTabId = null;
+      state.editorSubMode = 'code';
+    } else if (state.activeTabId === tabId) {
       const next = state.openTabs[Math.max(0, idx - 1)];
       state.activeTabId = next ? next.id : null;
     }
@@ -382,15 +429,6 @@
   }
 
   function openProjectInEditor(project, autoCompile) {
-    // Replace empty unmodified draft tab cleanly
-    if (
-      state.openTabs.length === 1 &&
-      state.openTabs[0].isBlankDraft &&
-      !state.openTabs[0].sourceCode.trim()
-    ) {
-      state.openTabs = [];
-    }
-
     const existing = state.openTabs.find((t) => t.id === project.id);
     if (existing) {
       state.activeTabId = existing.id;
@@ -402,8 +440,7 @@
         description: project.description || '',
         sourceCode: project.sourceCode,
         dirty: false,
-        lastCompileResult: null,
-        isBlankDraft: false
+        lastCompileResult: null
       });
       state.activeTabId = project.id;
     }
@@ -428,13 +465,20 @@
   }
 
   function syncEditorToActiveTab() {
-    if (state.openTabs.length === 0) {
-      const blank = createBlankTab();
-      state.openTabs.push(blank);
-      state.activeTabId = blank.id;
-    }
+    const hasOpenTabs = state.openTabs.length > 0;
+    dom.editorEmptyGate.classList.toggle('hidden', hasOpenTabs);
+    dom.editorActiveShell.classList.toggle('hidden', !hasOpenTabs);
 
     renderOpenTabs();
+    if (!hasOpenTabs) {
+      state.activeTabId = null;
+      state.editorSubMode = 'code';
+      dom.codeTextarea.value = '';
+      updateCodeVisuals('');
+      renderDetectedFiles();
+      return;
+    }
+
     const active = getActiveTab();
     if (!active) return;
 
@@ -626,7 +670,7 @@
   }
 
   function renderDetectedFiles() {
-    if (state.projects.length === 0) {
+    if (state.projects.length === 0 || (state.openTabs.length > 0 && state.editorSubMode === 'inspect')) {
       dom.detectedSection.classList.add('hidden');
       return;
     }
@@ -815,7 +859,6 @@
     if (active) {
       active.sourceCode = ta.value;
       active.dirty = true;
-      active.isBlankDraft = false;
       renderOpenTabs();
     }
     updateCodeVisuals(ta.value);
@@ -832,7 +875,6 @@
 
     const res = Cleo.compileCleoScript(active.sourceCode, active.format);
     active.lastCompileResult = res;
-    active.isBlankDraft = false;
 
     const existing = state.projects.find((p) => p.id === active.id);
     const projectToSave = {
@@ -987,9 +1029,47 @@
     }
   }
 
+  // Modal: GitHub Sanny Builder Library
+  function openSblModal() {
+    dom.sblErrorBanner.classList.add('hidden');
+    updateCatalogStatusUi();
+    dom.modalSblGithub.classList.remove('hidden');
+  }
+
+  function closeSblModal() {
+    dom.modalSblGithub.classList.add('hidden');
+  }
+
+  function triggerSblSync() {
+    if (state.isSblSyncing) return;
+    if (!window.AndroidBridge || !window.AndroidBridge.syncSannyLibrary) {
+      window.showToast('La sincronización con GitHub requiere la app Android.', true);
+      return;
+    }
+    state.isSblSyncing = true;
+    dom.sblErrorBanner.classList.add('hidden');
+    updateCatalogStatusUi();
+    window.AndroidBridge.syncSannyLibrary();
+  }
+
   function bindEvents() {
     dom.themeToggle.addEventListener('click', () => {
       applyTheme(state.theme === 'light' ? 'dark' : 'light', true);
+    });
+
+    dom.btnSblGithub.addEventListener('click', openSblModal);
+    dom.btnSblCancel.addEventListener('click', closeSblModal);
+    dom.btnSblSync.addEventListener('click', triggerSblSync);
+    dom.btnSblClear.addEventListener('click', () => {
+      if (window.AndroidBridge && window.AndroidBridge.clearSannyLibraryCache) {
+        window.AndroidBridge.clearSannyLibraryCache();
+      } else {
+        window.onSannyLibraryCleared();
+      }
+      closeSblModal();
+    });
+    dom.modalSblGithub.addEventListener('click', (e) => {
+      if (e.target === dom.modalSblGithub) closeSblModal();
     });
 
     dom.btnApiKey.addEventListener('click', () => {
@@ -1038,7 +1118,6 @@
       if (active) {
         active.sourceCode = dom.codeTextarea.value;
         active.dirty = true;
-        if (active.sourceCode.trim()) active.isBlankDraft = false;
         renderOpenTabs();
       }
       updateCodeVisuals(dom.codeTextarea.value);
@@ -1069,8 +1148,12 @@
 
     dom.btnImportDevice.addEventListener('click', triggerPickFile);
     dom.btnEmptyImport.addEventListener('click', triggerPickFile);
+    dom.btnEditorGateOpen.addEventListener('click', triggerPickFile);
     dom.btnNewFile.addEventListener('click', openNewFileModal);
     dom.btnEmptyNew.addEventListener('click', openNewFileModal);
+    dom.btnEditorGateNew.addEventListener('click', openNewFileModal);
+    dom.btnEditorNewTab.addEventListener('click', openNewFileModal);
+    dom.btnEditorGateTpl.addEventListener('click', () => switchTab('templates'));
 
     dom.btnModalCancel.addEventListener('click', closeNewFileModal);
     dom.btnModalCreate.addEventListener('click', createNewFileFromModal);
@@ -1112,19 +1195,13 @@
       state.projects = state.projects.filter((p) => p.id !== proj.id);
       state.openTabs = state.openTabs.filter((t) => t.id !== proj.id);
       if (!getActiveTab()) {
-        if (state.openTabs.length > 0) {
-          state.activeTabId = state.openTabs[0].id;
-        } else {
-          const blank = createBlankTab();
-          state.openTabs.push(blank);
-          state.activeTabId = blank.id;
-        }
+        state.activeTabId = state.openTabs.length > 0 ? state.openTabs[0].id : null;
       }
       if (window.AndroidBridge && window.AndroidBridge.deleteProject) {
         window.AndroidBridge.deleteProject(proj.id);
       }
+      syncEditorToActiveTab();
       renderFilesView();
-      renderDetectedFiles();
       window.showToast(`Eliminado ${proj.fileName}`, false);
     });
   }
@@ -1164,7 +1241,6 @@
         if (active) {
           active.sourceCode = res.fixedCode;
           active.dirty = true;
-          active.isBlankDraft = false;
           dom.codeTextarea.value = res.fixedCode;
           updateCodeVisuals(res.fixedCode);
           renderOpenTabs();
@@ -1201,26 +1277,6 @@
 
       const list = (payload.projects || []).map(computeRealProjectMetrics);
       state.projects = list;
-      if (state.openTabs.length === 0) {
-        if (list.length > 0) {
-          const first = list[0];
-          state.openTabs.push({
-            id: first.id,
-            fileName: first.fileName,
-            format: first.format,
-            description: first.description,
-            sourceCode: first.sourceCode,
-            dirty: false,
-            lastCompileResult: null,
-            isBlankDraft: false
-          });
-          state.activeTabId = first.id;
-        } else {
-          const blank = createBlankTab();
-          state.openTabs.push(blank);
-          state.activeTabId = blank.id;
-        }
-      }
       syncEditorToActiveTab();
       renderFilesView();
     } catch (e) {
@@ -1294,7 +1350,59 @@
     }
   };
 
+  function applySblCatalogPayload(catalogJson) {
+    const parsed = typeof catalogJson === 'string' ? JSON.parse(catalogJson) : catalogJson;
+    const stats = Cleo.loadExternalCatalog(parsed);
+    rebuildDynamicKeywords();
+    updateCatalogStatusUi();
+    const active = getActiveTab();
+    if (active) {
+      updateCodeVisuals(dom.codeTextarea.value);
+      if (active.sourceCode.trim() && active.lastCompileResult && !active.lastCompileResult.success) {
+        runCompile(true);
+      }
+    }
+    return stats;
+  }
+
+  window.onSannyLibraryLoaded = function (catalogJson) {
+    try {
+      applySblCatalogPayload(catalogJson);
+    } catch (_) {}
+  };
+
+  window.onSannyLibrarySyncResult = function (payloadJson) {
+    state.isSblSyncing = false;
+    try {
+      const res = JSON.parse(payloadJson);
+      if (res.success && res.catalogJson) {
+        const stats = applySblCatalogPayload(res.catalogJson);
+        dom.sblErrorBanner.classList.add('hidden');
+        window.showToast(`GitHub sincronizado: ${stats.commandCount} opcodes listos offline`, false);
+      } else {
+        updateCatalogStatusUi();
+        dom.sblErrorBanner.textContent = res.error || 'No se pudo descargar desde GitHub.';
+        dom.sblErrorBanner.classList.remove('hidden');
+        window.showToast(res.error || 'Error al sincronizar GitHub', true);
+      }
+    } catch (_) {
+      updateCatalogStatusUi();
+      window.showToast('Error al procesar el catálogo de GitHub', true);
+    }
+  };
+
+  window.onSannyLibraryCleared = function () {
+    Cleo.clearExternalCatalog();
+    rebuildDynamicKeywords();
+    updateCatalogStatusUi();
+    updateCodeVisuals(dom.codeTextarea.value);
+  };
+
   window.handleSystemBack = function () {
+    if (!dom.modalSblGithub.classList.contains('hidden')) {
+      closeSblModal();
+      return true;
+    }
     if (!dom.modalApiKey.classList.contains('hidden')) {
       closeApiKeyModal();
       return true;
@@ -1316,6 +1424,7 @@
 
   // Boot
   renderQuickOpcodes();
+  updateCatalogStatusUi();
   bindEvents();
 
   if (window.AndroidBridge && window.AndroidBridge.getInitialState) {

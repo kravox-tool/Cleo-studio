@@ -381,6 +381,61 @@ html[data-theme="dark"] .moon-glyph {
   opacity: 0.65;
 }
 
+.editor-active-shell,
+.editor-pane-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor-gate-card {
+  margin-top: 4px;
+}
+
+.editor-gate-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 280px;
+  margin-top: 8px;
+}
+
+.editor-gate-actions > button {
+  width: 100%;
+  height: 40px;
+}
+
+.editor-gate-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.new-tab-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-pill-track);
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.new-tab-btn:active {
+  transform: scale(0.93);
+  background: var(--accent-soft);
+}
+
 .format-badge-btn {
   flex-shrink: 0;
   height: 26px;
@@ -1321,6 +1376,31 @@ html[data-theme="dark"] .moon-glyph {
   display: flex;
   gap: 8px;
   margin-left: auto;
+}
+
+.sbl-stats-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sbl-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.sbl-stat-row strong {
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: right;
 }
 
 /* Toast */

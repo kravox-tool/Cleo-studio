@@ -1,75 +1,102 @@
-# CLEO Studio — Expansión del Compilador y Desensamblador Real
+# CLEO Studio: Flujo Inicial del Editor y Funciones SCM Definitivas
 
-Esta actualización amplía el motor SCM/CLEO en TypeScript para hacerlo compatible con scripts reales complejos de GTA San Andreas y CLEO Android escritos tanto en formato hexadecimal (`XXXX:`), como en sintaxis Sanny Builder de alto nivel, bloques de control estructurados y binarios `.csa`/`.csi` compilados externamente.
-
----
-
-## Decisiones y Alcance Confirmado
-
-> [!IMPORTANT] Ampliación solicitada directamente para compatibilidad amplia con scripts CLEO reales.
-
-- **Compilación real multi-sintaxis**: Un mismo archivo podrá combinar libremente opcodes hexadecimales (`00A5:`), mnemónicos Sanny Builder (`create_car`), notación orientada a objetos (`Car.Create`, `Actor.PutAt`, `Model.Load`) y bloques estructurados (`if/else/end`, `while/end`, `repeat/until`, `for/end`).
-- **Compatibilidad con binarios externos**: El desensamblador incorporará decodificación heurística de operandos SCM para opcodes fuera del catálogo principal, evitando que archivos `.csa`/`.csi` reales descargados de internet fallen al inspeccionarse.
+Este plan reorganiza la pestaña **Editor** para exigir primero la creación o apertura de un archivo antes de mostrar el área de código, permite cerrar todas las pestañas abiertas y añade compilación completa de funciones SCM (`function ... end` y `ret`) al motor CLEO.
 
 ---
 
-## 1. Visión General y Valor
+## Decisiones Confirmadas y Alcance
 
-- **Qué agrega**: Convierte a CLEO Studio en un compilador completo capaz de procesar mods reales de la comunidad de GTA San Andreas Android sin exigir reescritura manual de bucles, constantes ni etiquetas simples.
-- **Beneficio clave**: Mejora drásticamente la tasa de éxito al compilar scripts copiados de foros/tutoriales y al abrir archivos binarios `.csa`/`.csi` existentes desde el almacenamiento del dispositivo.
+> [!IMPORTANT]
+> Se aplican exactamente las preferencias confirmadas durante la aclaración previa, manteniendo intactas las funciones ya implementadas (compilador/desensamblador binario real, sincronización con GitHub Sanny Builder Library y corrección con IA).
 
----
-
-## 2. Flujo de Compilación y Experiencia en el Editor
-
-- **Editor y Resaltado de Sintaxis**:
-  - Se colorean automáticamente los nuevos bloques y palabras clave (`if`, `then`, `else`, `end`, `while`, `repeat`, `until`, `for`, `to`, `step`, `break`, `continue`, `const`, `var`, `hex`, y métodos con punto como `Actor.`, `Car.`, `Player.`, `Model.`).
-  - La barra rápida de opcodes y la consola de errores mantienen su diseño actual; si un bloque `while` o `if` queda sin `end` o tiene un `break` fuera de bucle, la consola reporta la línea exacta para corregirlo manualmente o con **Arreglar con IA**.
-- **Desensamblador e Inspector Binario (`Ver .csa/.csi`)**:
-  - Muestra todas las instrucciones decodificadas y bytes hexadecimales incluso cuando el mod binario contiene opcodes avanzados de CLEO 4 / CLEO Android.
+- **Estado Inicial del Editor**: Al abrir la pestaña **Editor** sin archivos abiertos, se mostrará una tarjeta de bienvenida con tres acciones directas: crear un script nuevo, abrir un archivo `.csa`/`.csi` del dispositivo o elegir una plantilla.
+- **Cierre de Pestañas**: Se habilitará el botón `×` incluso cuando solo quede una pestaña abierta; al cerrarla, la vista regresará automáticamente a la tarjeta inicial de creación/apertura.
+- **Compilador Sanny Builder Definitivo**: Se integrará soporte completo para funciones locales SCM (`function ... end`, parámetros con alias o tipo, `ret` automático y llamadas directas `MiFuncion(...)` compiladas a `0AB1` / `0AB2`).
 
 ---
 
-## 3. Decisiones Técnicas y Trade-Offs
+## 1. Visión General y Flujo Principal
 
-- **Compilador de Dos Pasadas con Desazucarado de Bloques**:
-  - *Enfoque elegido*: Pre-procesar bloques estructurados (`if/else/end`, `while/end`, `repeat/until`, `for/end`, `const`, `var`, `hex`) en un flujo intermedio de etiquetas y saltos SCM reales (`00D6`, `004D`, `0002`, `0006`, `000A`) antes del cálculo de offsets en bytes.
-  - *Por qué*: Garantiza que las direcciones negativas de salto (`-offset`) sean 100% exactas byte a byte en cualquier nivel de anidamiento sin depender de parches posteriores.
-- **Catálogo Extendido + Parser por Tablas + Respaldo Tipado**:
-  - *Enfoque elegido*: Ampliar el diccionario a más de 200 opcodes de GTA SA y CLEO Android (vehículos, actores, armas, cámara, clima, texto GXT, memoria, touch/widget CLEO Android) más soporte para notación de punto (`Class.Method(...)`).
-  - *Por qué*: Cubre el repertorio práctico de los mods reales manteniendo el tamaño del motor ligero y un tiempo de compilación menor a 15 ms en móvil.
-- **Decodificación Heurística en el Desensamblador**:
-  - *Enfoque elegido*: Cuando el desensamblador encuentre un opcode hexadecimal no registrado en el diccionario, leerá secuencialmente los tags de tipo SCM (`0x01`..`0x0F`) hasta detectar el siguiente límite válido de instrucción en lugar de abortar.
-  - *Por qué*: Permite inspeccionar y modificar scripts `.csa`/`.csi` binarios de terceros sin bloqueos.
+- **Qué resuelve**: Evita que el usuario caiga en un editor vacío genérico sin nombre ni formato definido al pulsar **Editor**; ahora cada sesión de edición nace explícitamente de un archivo `.csa` o `.csi` creado, abierto o cargado desde plantilla.
+- **Compatibilidad CLEO / Sanny Builder**: Al sumar bloques `function ... end` con reubicación automática fuera del flujo principal y llamadas tipo función, cualquier script moderno de Sanny Builder orientado a Android CLEO (opcodes hex, sintaxis sin hex, `Clase.Método()`, estructuras de control, arreglos, cadenas, enums de GitHub y funciones SCM) compilará de extremo a extremo.
 
 ---
 
-## 4. Arquitectura del Motor Ampliado
+## 2. Experiencia de Usuario y Diseño Visual
+
+### Flujos de Usuario en la Pestaña Editor
+
+1. **Sin archivos abiertos (`openTabs.length === 0`)**:
+   - El selector superior (`Editor CLEO | Ver .csa/.csi`), la barra de pestañas, el cuadro de código y la consola quedan ocultos para mantener la vista limpia.
+   - En su lugar aparece una tarjeta centrada con icono de script, título **"Crea o abre un script CLEO"** y botones táctiles de mínimo `48dp`:
+     - **+ Crear nuevo archivo** (abre el modal de creación con nombre y selector `.CSA` / `.CSI`).
+     - **Abrir .csa / .csi** (lanza el selector nativo del sistema y desensambla el binario).
+     - **Explorar Plantillas** (cambia a la pestaña de plantillas listas).
+   - Debajo se mantiene la lista de **Archivos guardados** (si el usuario ya tiene proyectos guardados) para abrir cualquiera con un toque.
+
+2. **Con uno o más archivos abiertos**:
+   - Al crear un archivo nuevo, abrir uno existente o usar una plantilla, se abre su pestaña en la barra superior (`+` rápido al lado de las pestañas para crear otro) y se despliega el editor completo con resaltado, opcodes rápidos y consola.
+   - Todas las pestañas muestran su botón `×` de cierre; al cerrar la última, la pantalla vuelve al estado inicial limpio sin perder los archivos ya guardados en la base de datos.
+
+### Identidad Visual y Tema
+
+- **Paleta y tokens CSS existentes**: Conserva fielmente los colores claros (`--bg-app: #f4f6f1`, `--bg-surface: #ffffff`, `--bg-card: #edf0ea`, `--accent: #085a29`) y oscuros (`--bg-app: #0d130f`, `--bg-surface: #141c17`, `--accent: #16803c`), con alternancia instantánea desde el botón Sol / Luna.
+- **Tipografía y jerarquía**: Mantiene tipografía sans-serif nativa de sistema para controles y monoespaciada de alta legibilidad para nombres `.csa`/`.csi`, etiquetas de formato y código CLEO, asegurando contraste alto y objetivos táctiles cómodos.
+
+---
+
+## 3. Decisiones Clave de Producto
+
+- **Reubicación automática de bloques `function ... end` (Hoisting SCM)**
+  - *Enfoque elegido*: Al compilar, el preprocesador extrae todos los bloques `function Nombre(...) ... end` al final del flujo principal del script, garantizando que el hilo principal nunca ejecute accidentalmente el cuerpo de una función al avanzar línea por línea.
+  - *Alternativa descartada*: Dejar las funciones en el mismo orden lineal exigiendo al usuario escribir saltos manuales sobre ellas, lo cual rompería scripts estándar de Sanny Builder.
+
+- **Borrador limpio frente a archivo creado**
+  - *Enfoque elegido*: Iniciar con `openTabs` vacío cuando el usuario no ha creado ni abierto ningún archivo (o cuando cierra todas sus pestañas), mostrando la tarjeta de creación en **Editor**.
+  - *Por qué*: Respeta la expectativa del usuario de nombrar y elegir `.csa` o `.csi` antes de editar, manteniendo la pestaña **Archivos** y **Plantillas** sincronizadas al instante.
+
+---
+
+## 4. Arquitectura Técnica y Estrategia de Datos
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│ Código Fuente CLEO (.txt / Editor)                                      │
-│  (Directivas {$CLEO}, const/var/hex, XXXX:, Sanny Builder, Class.Method)│
-└───────────────────────────────┬─────────────────────────────────────────┘
-                                ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│ Fase 1: Preprocesador Léxico & Expansión de Bloques                     │
-│  ├─ Resolución de const / var (tipos Int/Float/String)                  │
-│  ├─ Pila de control: if/then/else/end, while/end, repeat/until, for/end │
-│  ├─ Bloques hex..end → emisión directa de bytes crudos                  │
-│  └─ Normalización Class.Method(...) y conteo automático de `if and/or`  │
-└───────────────────────────────┬─────────────────────────────────────────┘
-                                ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│ Fase 2: Compilador SCM de Dos Pasadas                                   │
-│  ├─ Catálogo 200+ opcodes GTA SA + CLEO Android + Modelos/Armas/Peds    │
-│  ├─ Pasada 1: validación estricta de tipos y cálculo de offsets         │
-│  └─ Pasada 2: bytes LE 16-bit + tags SCM (0x01..0x0E) + saltos (-off)   │
-└───────────────────────────────┬─────────────────────────────────────────┘
-                                ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│ Binario Real (.csa / .csi)  ◄──►  Desensamblador SCM + Modo Heurístico  │
-└─────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                  WebView UI (HTML5 / CSS3 / JS 120 FPS)              │
+│                                                                      │
+│   openTabs.length === 0 ──▶ [ Tarjeta Inicial: Crear / Abrir / Tpl ] │
+│   openTabs.length > 0   ──▶ [ Pestañas + Editor + Inspector + Consola]│
+│                                      │                               │
+│                                      ▼                               │
+│                 Motor CLEO / Sanny Builder (JS compilado)            │
+│   ┌──────────────────────────────────────────────────────────────┐   │
+│   │ 1. Preprocesador: const, var, hex, if/while/for/switch       │   │
+│   │ 2. Funciones SCM: function Nombre(p1, p2: Float) ... ret ... │   │
+│   │    └─ Llamada: res = Nombre(a, b) ──▶ 0AB1: cleo_call @Nombre│   │
+│   │    └─ Retorno: ret x / cleo_return / end ──▶ 0AB2: cleo_ret  │   │
+│   │ 3. Catálogo: Integrado + GitHub Sanny Builder Library (2500+)│   │
+│   │ 4. Ensamblador / Desensamblador binario (.csa / .csi SCM)    │   │
+│   └──────────────────────────────────────────────────────────────┘   │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │ @JavascriptInterface
+                                   ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│              Capa Nativa Android (Kotlin + Dispatchers.IO)           │
+│   • Persistencia local Room (proyectos y preferencia de tema)        │
+│   • Catálogo offline sbl_catalog.json sincronizado desde GitHub      │
+│   • Selector de archivos del sistema (SAF) y bóveda Keystore IA      │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Compatibilidad de Integración**: Todo el motor sigue ejecutándose en memoria dentro del `WebView` mediante `cleo_engine.js` generado desde el código TypeScript validado con pruebas unitarias automáticas en Node, manteniendo intactos el puente `AndroidBridge`, Room, SAF y **Arreglar con IA**.
+### Detalle del Mapeo de Estado y Compilación
+
+- **Estado de pestañas en el Editor**:
+  - Se elimina la creación automática de una pestaña fantasma `nuevo_mod.csa` al arrancar sin proyectos o al cerrar pestañas.
+  - Cada archivo abierto desde **Archivos**, **Plantillas** o el modal **+ Nuevo** agrega su pestaña real en `openTabs` y conmuta la vista al área de edición; cerrar la última pestaña restablece `activeTabId = null` y muestra la tarjeta inicial.
+  - Se añade un botón compacto `+` al extremo de la tira de pestañas cuando el editor está activo para crear archivos adicionales sin salir del Editor.
+
+- **Compilación real de `function ... end`**:
+  - Sintaxis soportada: `function Nombre(a, b: Float)` o `function Nombre` sin paréntesis.
+  - Los parámetros declarados entre paréntesis sustituyen sus nombres dentro del cuerpo por variables locales consecutivas (`0@`, `1@`, `2@`...) respetando el tipo `Float` si se indica.
+  - La instrucción `ret` (con 0 o más argumentos) se traduce a `0AB2: cleo_return <N> [args...]`; si una función termina en `end` sin `ret`/`cleo_return` explícito, se emite `0AB2: cleo_return 0` automáticamente.
+  - Las invocaciones `Nombre(x, y)` o `$OUT = Nombre(x, y)` o `a, b = Nombre(x, y)` se resuelven a `0AB1: cleo_call @Nombre <numInputs> x y [outs...]`.
+  - Se actualiza también el resaltado de sintaxis del editor para destacar `function` y `ret` junto al resto de palabras clave Sanny Builder.

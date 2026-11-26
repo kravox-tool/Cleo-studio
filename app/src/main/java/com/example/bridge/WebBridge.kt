@@ -8,6 +8,8 @@ import com.example.ai.AiFixOutcome
 import com.example.ai.GeminiFixClient
 import com.example.data.CleoProjectEntity
 import com.example.data.CleoRepository
+import com.example.sbl.SannyLibraryManager
+import com.example.sbl.SblSyncOutcome
 import com.example.security.ApiKeyVault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,7 @@ class WebBridge(
     private val repository: CleoRepository,
     private val apiKeyVault: ApiKeyVault,
     private val geminiFixClient: GeminiFixClient,
+    private val sannyLibraryManager: SannyLibraryManager,
     private val scope: CoroutineScope,
     private val onThemeChanged: (String) -> Unit,
     private val onRequestOpenDocument: () -> Unit,
@@ -40,6 +43,47 @@ class WebBridge(
             }
             mainHandler.post { onThemeChanged(theme) }
             emitJs("window.onInitialStateLoaded && window.onInitialStateLoaded(${JSONObject.quote(payload.toString())});")
+
+            // Load cached GitHub Sanny Builder Library asynchronously after first frame
+            val cachedCatalog = sannyLibraryManager.loadCachedCatalogJson()
+            if (!cachedCatalog.isNullOrEmpty()) {
+                emitJs("window.onSannyLibraryLoaded && window.onSannyLibraryLoaded(${JSONObject.quote(cachedCatalog)});")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun syncSannyLibrary() {
+        scope.launch(Dispatchers.IO) {
+            when (val outcome = sannyLibraryManager.syncFromGitHub()) {
+                is SblSyncOutcome.Success -> {
+                    val payload = JSONObject().apply {
+                        put("success", true)
+                        put("catalogJson", outcome.catalogJson)
+                        put("commandCount", outcome.commandCount)
+                        put("dotCount", outcome.dotCount)
+                        put("enumCount", outcome.enumCount)
+                        put("syncedAt", outcome.syncedAt)
+                    }
+                    emitJs("window.onSannyLibrarySyncResult && window.onSannyLibrarySyncResult(${JSONObject.quote(payload.toString())});")
+                }
+                is SblSyncOutcome.Failure -> {
+                    val payload = JSONObject().apply {
+                        put("success", false)
+                        put("error", outcome.message)
+                    }
+                    emitJs("window.onSannyLibrarySyncResult && window.onSannyLibrarySyncResult(${JSONObject.quote(payload.toString())});")
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun clearSannyLibraryCache() {
+        scope.launch(Dispatchers.IO) {
+            sannyLibraryManager.clearCache()
+            emitJs("window.onSannyLibraryCleared && window.onSannyLibraryCleared();")
+            emitToast("Catálogo de GitHub restablecido al motor integrado", false)
         }
     }
 
