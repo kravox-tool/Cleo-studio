@@ -1,0 +1,6 @@
+{
+  "summary": "Implementation plan to expand CLEO Studio's real TypeScript SCM compiler and disassembler for full compatibility with Sanny Builder control-flow blocks, const/hex directives, dot-notation syntax, 200+ GTA SA and CLEO Android opcodes, and heuristic binary disassembly.",
+  "updatedAt": "2026-11-26T14:08:46.133823173Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CLEO Studio",
+  "description": "Compilador, desensamblador e inspector real de scripts .csa y .csi para CLEO GTA San Andreas Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

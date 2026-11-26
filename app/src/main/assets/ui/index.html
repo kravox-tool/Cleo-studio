@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CLEO Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <polyline points="8 10 11 12.5 8 15"></polyline>
+            <line x1="13" y1="15" x2="16.5" y2="15"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">CLEO Studio</h1>
+          <p class="brand-subtitle">Compilador CLEO Android</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-api-key" class="key-pill" type="button" aria-label="Configurar API Key de Google AI Studio" title="API Key de Google AI Studio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+          <span id="api-key-dot" class="key-dot" aria-hidden="true"></span>
+        </button>
+
+        <button id="btn-theme-toggle" class="theme-pill" type="button" aria-label="Cambiar tema claro u oscuro">
+          <span class="sun-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </span>
+          <span class="pill-sep">/</span>
+          <span class="moon-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+            </svg>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-viewport">
+      <!-- ==================== VIEW: EDITOR ==================== -->
+      <section id="view-editor" class="view-panel active" aria-label="Editor CLEO">
+        <!-- Segmented Switcher: Editor CLEO | Ver .csa/.csi -->
+        <div class="segmented-bar" role="tablist">
+          <button id="seg-code" class="seg-btn active" type="button" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            <span>Editor CLEO</span>
+          </button>
+          <button id="seg-inspect" class="seg-btn" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+            <span>Ver .csa/.csi</span>
+          </button>
+        </div>
+
+        <!-- Open File Tabs + Active Format Badge -->
+        <div class="open-files-row">
+          <div id="open-tabs-strip" class="open-tabs-strip" role="tablist"></div>
+          <button id="active-format-badge" class="format-badge-btn" type="button" title="Cambiar formato .CSA / .CSI">.CSA</button>
+        </div>
+
+        <!-- Mode A: Code Editor -->
+        <div id="editor-code-pane">
+          <div class="editor-card">
+            <div class="editor-card-header">
+              <span class="editor-mode-label">Motor CLEO · Modo Android</span>
+              <span id="editor-line-count" class="editor-line-count">1 línea</span>
+            </div>
+
+            <div class="code-workspace">
+              <div id="line-numbers" class="line-numbers" aria-hidden="true">01</div>
+              <div class="code-overlay-wrap">
+                <pre id="code-highlight" class="code-highlight" aria-hidden="true"><code id="code-highlight-inner"></code></pre>
+                <textarea
+                  id="code-textarea"
+                  class="code-textarea"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  autocorrect="off"
+                  wrap="off"
+                  placeholder="{$CLEO .csa}&#10;0000: NOP&#10;03A4: thread 'MIMOD'"
+                  aria-label="Editor de código CLEO"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="opcodes-bar">
+              <span class="opcodes-label">Opcodes:</span>
+              <div id="opcodes-chips" class="opcodes-chips"></div>
+            </div>
+          </div>
+
+          <!-- Action Buttons: Compilar mod | Guardar -->
+          <div class="action-row">
+            <button id="btn-compile" class="btn-primary" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <span>Compilar mod</span>
+            </button>
+            <button id="btn-save" class="btn-soft" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              <span>Guardar</span>
+            </button>
+          </div>
+
+          <!-- Compiler Console -->
+          <div class="console-card">
+            <div class="console-header">
+              <div class="console-title-wrap">
+                <span id="console-status-icon" class="console-icon ok" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="9 12.5 11.2 14.7 15.5 9.8"></polyline>
+                  </svg>
+                </span>
+                <span class="console-title">Consola del compilador</span>
+              </div>
+              <span id="console-error-pill" class="status-pill ok">Listo</span>
+            </div>
+            <div id="console-body" class="console-body"></div>
+          </div>
+
+          <!-- Real Saved / Imported CLEO Mods (hidden when empty) -->
+          <div id="detected-section" class="hidden">
+            <div class="section-header-row">
+              <h2 class="section-subtitle">Archivos guardados</h2>
+              <span id="detected-count" class="section-meta">0 mods</span>
+            </div>
+            <div id="detected-files-list" class="file-card-list"></div>
+
+            <div id="editor-preview-card" class="preview-card hidden">
+              <div class="preview-header">
+                <span id="editor-preview-title" class="preview-title">Vista previa</span>
+                <button id="btn-preview-to-editor" class="preview-link-btn" type="button">Abrir en editor</button>
+              </div>
+              <pre id="editor-preview-code" class="preview-code"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B: Binary / Disassembly Inspector -->
+        <div id="editor-inspect-pane" class="hidden">
+          <div class="inspector-summary-card">
+            <div class="inspector-top">
+              <div>
+                <h2 id="inspector-filename" class="inspector-title">nuevo_mod.csa</h2>
+                <p id="inspector-stats" class="inspector-meta">Sin compilar aún</p>
+              </div>
+              <div class="inspector-actions">
+                <button id="btn-inspector-export" class="btn-mini-primary" type="button">Descargar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-table-card">
+            <div class="inspector-table-head">
+              <span>Offset</span>
+              <span>Bytes Hex (SCM)</span>
+              <span>Instrucción decodificada</span>
+            </div>
+            <div id="inspector-hex-rows" class="inspector-hex-rows"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: ARCHIVOS ==================== -->
+      <section id="view-files" class="view-panel" aria-label="Archivos CLEO">
+        <div class="files-header-row">
+          <h2 class="page-title">Archivos .csa y .csi</h2>
+          <div class="files-header-actions">
+            <button id="btn-import-device" class="btn-outline-sm" type="button" title="Cargar archivo .csa o .csi real del dispositivo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Abrir</span>
+            </button>
+            <button id="btn-new-file" class="btn-primary-sm" type="button">+ Nuevo</button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div id="files-filter-bar" class="segmented-bar three-cols" role="tablist">
+          <button class="seg-btn active" data-filter="all" type="button">Todos (0)</button>
+          <button class="seg-btn" data-filter="csa" type="button">.CSA (0)</button>
+          <button class="seg-btn" data-filter="csi" type="button">.CSI (0)</button>
+        </div>
+
+        <!-- Empty State (shown when user has 0 real files yet) -->
+        <div id="files-empty-card" class="empty-state-card hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <h3 class="empty-title">Sin archivos guardados</h3>
+          <p class="empty-desc">Abre un archivo .csa o .csi real de tu dispositivo, crea un script nuevo o carga una base desde Plantillas.</p>
+          <div class="empty-actions">
+            <button id="btn-empty-import" class="btn-outline-sm" type="button">Abrir .csa / .csi</button>
+            <button id="btn-empty-new" class="btn-primary-sm" type="button">+ Nuevo script</button>
+          </div>
+        </div>
+
+        <!-- File List -->
+        <div id="files-list" class="file-card-list"></div>
+
+        <!-- Disassembled / Source Inspector Box -->
+        <div id="files-preview-card" class="preview-card hidden">
+          <div class="preview-header">
+            <span id="files-preview-title" class="preview-title">Código: —</span>
+            <span id="files-preview-badge" class="preview-tag">Código CLEO</span>
+          </div>
+          <pre id="files-preview-code" class="preview-code"></pre>
+          <div class="preview-actions">
+            <button id="btn-files-edit" class="btn-soft-sm" type="button">Editar en Editor</button>
+            <button id="btn-files-export" class="btn-outline-sm" type="button">Exportar binario</button>
+            <button id="btn-files-delete" class="btn-danger-sm" type="button">Eliminar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: PLANTILLAS ==================== -->
+      <section id="view-templates" class="view-panel" aria-label="Plantillas de mods">
+        <div class="templates-header">
+          <h2 class="page-title">Plantillas de mods</h2>
+          <p class="page-subtitle">Base lista para editar y compilar en CLEO Android.</p>
+        </div>
+        <div id="templates-list" class="templates-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button class="nav-item active" data-tab="editor" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"></polyline>
+          <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+        <span>Editor</span>
+      </button>
+      <button class="nav-item" data-tab="files" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Archivos</span>
+      </button>
+      <button class="nav-item" data-tab="templates" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"></path>
+        </svg>
+        <span>Plantillas</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal: New CLEO File -->
+  <div id="modal-new-file" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-new-title">
+    <div class="modal-card">
+      <h3 id="modal-new-title" class="modal-title">Nuevo script CLEO</h3>
+      <div class="form-field">
+        <label for="new-file-name">Nombre del archivo</label>
+        <input id="new-file-name" type="text" placeholder="mi_mod_gtasa" autocomplete="off" />
+      </div>
+      <div class="form-field">
+        <label>Formato CLEO Android</label>
+        <div class="format-radio-row">
+          <button type="button" class="fmt-choice active" data-fmt="csa">.CSA (Auto-inicio)</button>
+          <button type="button" class="fmt-choice" data-fmt="csi">.CSI (Menú táctil)</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="new-file-desc">Descripción</label>
+        <input id="new-file-desc" type="text" placeholder="Descripción breve del mod" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" class="btn-outline-sm" type="button">Cancelar</button>
+        <button id="btn-modal-create" class="btn-primary-sm" type="button">Crear y abrir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Google AI Studio API Key -->
+  <div id="modal-api-key" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-key-title">
+    <div class="modal-card">
+      <h3 id="modal-key-title" class="modal-title">API Key de Google AI Studio</h3>
+      <p class="modal-hint">Ingresa tu clave de Google AI Studio (<strong>aistudio.google.com</strong>) para usar <strong>Arreglar con IA</strong>. Se cifra y guarda de forma segura únicamente en este dispositivo.</p>
+
+      <div id="api-key-error-banner" class="api-error-banner hidden"></div>
+
+      <div class="form-field">
+        <label for="api-key-input">Clave API (Gemini)</label>
+        <div class="input-with-eye">
+          <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+          <button id="btn-toggle-key-vis" class="eye-btn" type="button" aria-label="Mostrar u ocultar clave">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-actions-spread">
+        <button id="btn-key-clear" class="btn-danger-sm hidden" type="button">Borrar clave</button>
+        <div class="modal-actions-right">
+          <button id="btn-key-cancel" class="btn-outline-sm" type="button">Cancelar</button>
+          <button id="btn-key-save" class="btn-primary-sm" type="button">Guardar clave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <script src="cleo_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

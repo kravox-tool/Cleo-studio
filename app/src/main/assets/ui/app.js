@@ -1,0 +1,1326 @@
+(function () {
+  'use strict';
+
+  const Cleo = window.CleoEngine;
+
+  const TEMPLATES = [
+    {
+      id: 'tpl_spawn_car',
+      title: 'Generador de vehículos',
+      format: 'csa',
+      fileName: 'spawn_infernus.csa',
+      description: 'Carga cualquier modelo de auto o moto y lo coloca frente a CJ.',
+      preview: `0247: load_model #INFERNUS\n00A5: $CAR = create_car #INFERNUS at ...`,
+      code: `{$CLEO .csa}\n0000: NOP\n03A4: thread 'INFERN'\n\n:SPAWN_CAR\n0001: wait 250 ms\n0247: load_model #INFERNUS\n038B: load_requested_models\n00A5: $CAR = create_car #INFERNUS at 2491.0 -1668.0 13.3\n01C3: remove_references_to_car $CAR\n0A93: end_custom_thread`
+    },
+    {
+      id: 'tpl_tp_menu',
+      title: 'Teletransporte por menú',
+      format: 'csi',
+      fileName: 'tp_grove.csi',
+      description: 'Script invocable desde el menú táctil para mover a CJ a coordenadas fijas.',
+      preview: `00A1: put_actor $PLAYER_ACTOR at 2495.0 -1688.0 13.5\n0A93: end_custom_thread`,
+      code: `{$CLEO .csi}\n0000: NOP\n03A4: thread 'TPGROV'\n00A1: put_actor $PLAYER_ACTOR at 2495.0 -1688.0 13.5\n0ACD: show_text_highpriority "Teletransportado a Grove Street" time 2000\n0A93: end_custom_thread`
+    },
+    {
+      id: 'tpl_godmode',
+      title: 'Inmunidad total de CJ',
+      format: 'csa',
+      fileName: 'godmode_cj.csa',
+      description: 'Activa protección contra balas, fuego, explosiones y caídas al cargar partida.',
+      preview: `02AB: set_actor $PLAYER_ACTOR immunities BP 1 FP 1 EP 1 CP 1 MP 1\n0223: set_actor $PLAYER_ACTOR health_to 1000`,
+      code: `{$CLEO .csa}\n0000: NOP\n03A4: thread 'GODCJ'\n\n:LOOP_GOD\n0001: wait 100 ms\n00D6: if\n0256: player $PLAYER_CHAR defined\n004D: jump_if_false @LOOP_GOD\n02AB: set_actor $PLAYER_ACTOR immunities BP 1 FP 1 EP 1 CP 1 MP 1\n0223: set_actor $PLAYER_ACTOR health_to 1000\n0002: jump @LOOP_GOD`
+    },
+    {
+      id: 'tpl_nitro',
+      title: 'Nitro infinito en vehículos',
+      format: 'csa',
+      fileName: 'nitro_infinito.csa',
+      description: 'Detecta cuando CJ conduce y recarga nitro automáticamente además de reparar el coche.',
+      preview: `03C0: $CAR = actor $PLAYER_ACTOR car\n09E9: give_car $CAR nitro 2`,
+      code: `{$CLEO .csa}\n0000: NOP\n03A4: thread 'NITRO'\n\n:NITRO_LOOP\n0001: wait 150 ms\n00D6: if\n00DF: actor $PLAYER_ACTOR driving\n004D: jump_if_false @NITRO_LOOP\n03C0: $CAR = actor $PLAYER_ACTOR car\n09E9: give_car $CAR nitro 2\n0A30: repair_car $CAR\n0002: jump @NITRO_LOOP`
+    },
+    {
+      id: 'tpl_weapons',
+      title: 'Pack de armas y vida',
+      format: 'csi',
+      fileName: 'armas_pack.csi',
+      description: 'Script .csi para el menú táctil que equipa armas, armadura y salud completa.',
+      preview: `01B2: give_actor $PLAYER_ACTOR weapon 24 ammo 250\n035F: actor $PLAYER_ACTOR armour += 100`,
+      code: `{$CLEO .csi}\n0000: NOP\n03A4: thread 'ARMAS'\n0247: load_model #DESERT_EAGLE\n0247: load_model #M4\n038B: load_requested_models\n01B2: give_actor $PLAYER_ACTOR weapon 24 ammo 250\n01B2: give_actor $PLAYER_ACTOR weapon 31 ammo 500\n0223: set_actor $PLAYER_ACTOR health_to 150\n035F: actor $PLAYER_ACTOR armour += 100\n0249: release_model #DESERT_EAGLE\n0249: release_model #M4\n0ACD: show_text_highpriority "Armas y armadura equipadas" time 2000\n0A93: end_custom_thread`
+    }
+  ];
+
+  const QUICK_OPCODES = [
+    { label: '{$CLEO .csa}', insert: '{$CLEO .csa}\n0000: NOP\n' },
+    { label: '0001: wait', insert: '0001: wait 250 ms' },
+    { label: '03A4: thread', insert: "03A4: thread 'MYMOD'" },
+    { label: '$PLAYER_ACTOR', insert: '$PLAYER_ACTOR' },
+    { label: '0247: load_model', insert: '0247: load_model #INFERNUS' },
+    { label: '038B: load_requested_models', insert: '038B: load_requested_models' },
+    { label: '00A5: create_car', insert: '00A5: $CAR = create_car #INFERNUS at 2491.0 -1668.0 13.3' },
+    { label: '00A1: put_actor', insert: '00A1: put_actor $PLAYER_ACTOR at 2495.0 -1688.0 13.5' },
+    { label: '02AB: immunities', insert: '02AB: set_actor $PLAYER_ACTOR immunities BP 1 FP 1 EP 1 CP 1 MP 1' },
+    { label: 'if ... then', insert: 'if 0@ == 1\nthen\n  0001: wait 100 ms\nend' },
+    { label: 'while', insert: 'while true\n  wait 100\nend' },
+    { label: 'for', insert: 'for 0@ = 1 to 10\n  wait 50\nend' },
+    { label: 'jf @LOOP', insert: 'jf @LOOP' },
+    { label: 'jump @LOOP', insert: 'jump @LOOP' },
+    { label: '0A93: end_custom_thread', insert: '0A93: end_custom_thread' }
+  ];
+
+  const SANNY_KEYWORDS = new Set([
+    'nop', 'wait', 'jump', 'goto', 'jf', 'else_jump', 'jump_if_false', 'gosub',
+    'return', 'if', 'then', 'else', 'end', 'while', 'repeat', 'until', 'for',
+    'to', 'downto', 'step', 'break', 'continue', 'const', 'var', 'hex',
+    'not', 'and', 'or', 'xor', 'true', 'false', 'int', 'float', 'string', 'str',
+    'thread', 'script_name', 'load_model', 'request_model', 'release_model',
+    'load_requested_models', 'create_car', 'create_actor_pedtype', 'destroy_car',
+    'destroy_actor', 'put_actor', 'put_actor_in_car', 'set_actor', 'set_car',
+    'set_player', 'give_actor', 'give_car', 'repair_car', 'freeze_actor',
+    'freeze_car', 'clear_actor', 'store_actor', 'store_coords_to', 'play_sound',
+    'set_gamespeed', 'force_weather', 'force_weather_now', 'set_time_of_day',
+    'fade', 'set_wasted_busted_check', 'enable_text_draw', 'end_custom_thread',
+    'create_custom_thread', 'terminate_this_script', 'show_text_highpriority',
+    'show_text_box', 'show_formatted_text_box', 'show_formatted_styled_text',
+    'show_formatted_text_lowpriority', 'show_formatted_text_highpriority',
+    'string_format', 'print_help_string', 'test_cheat', 'key_pressed',
+    'cleo_call', 'cleo_return', 'cleo_shared_var', 'allocate_memory',
+    'free_memory', 'read_memory', 'write_memory', 'call_function',
+    'touch_point', 'widget', 'pressed', 'released', 'player', 'actor', 'car',
+    'model', 'defined', 'driving', 'wrecked', 'available', 'immunities',
+    'health', 'health_to', 'armour', 'money', 'wanted_level', 'wanted_level_to',
+    'min_wanted_level_to', 'z_angle', 'z_angle_to', 'max_speed_to',
+    'forward_speed', 'speed', 'can_move', 'ground_z_at',
+    'random_int_in_ranges', 'random_float_in_ranges', 'remove_references_to_car',
+    'remove_references_to_actor', 'label', 'offset', 'size', 'virtual_protect',
+    'format', 'at', 'ms', 'time'
+  ]);
+
+  const state = {
+    theme: 'light',
+    hasApiKey: false,
+    isAiFixing: false,
+    pendingAiFixAfterKey: false,
+    activeTab: 'editor',
+    editorSubMode: 'code',
+    projects: [],
+    openTabs: [],
+    activeTabId: null,
+    selectedDetectedId: null,
+    filesFilter: 'all',
+    selectedFileId: null,
+    newModalFormat: 'csa'
+  };
+
+  const dom = {
+    html: document.documentElement,
+    btnApiKey: document.getElementById('btn-api-key'),
+    apiKeyDot: document.getElementById('api-key-dot'),
+    themeToggle: document.getElementById('btn-theme-toggle'),
+    navItems: Array.from(document.querySelectorAll('.nav-item')),
+    views: {
+      editor: document.getElementById('view-editor'),
+      files: document.getElementById('view-files'),
+      templates: document.getElementById('view-templates')
+    },
+    segCode: document.getElementById('seg-code'),
+    segInspect: document.getElementById('seg-inspect'),
+    editorCodePane: document.getElementById('editor-code-pane'),
+    editorInspectPane: document.getElementById('editor-inspect-pane'),
+    openTabsStrip: document.getElementById('open-tabs-strip'),
+    activeFormatBadge: document.getElementById('active-format-badge'),
+    editorLineCount: document.getElementById('editor-line-count'),
+    lineNumbers: document.getElementById('line-numbers'),
+    codeHighlight: document.getElementById('code-highlight'),
+    codeHighlightInner: document.getElementById('code-highlight-inner'),
+    codeTextarea: document.getElementById('code-textarea'),
+    opcodesChips: document.getElementById('opcodes-chips'),
+    btnCompile: document.getElementById('btn-compile'),
+    btnSave: document.getElementById('btn-save'),
+    consoleStatusIcon: document.getElementById('console-status-icon'),
+    consoleErrorPill: document.getElementById('console-error-pill'),
+    consoleBody: document.getElementById('console-body'),
+    detectedSection: document.getElementById('detected-section'),
+    detectedCount: document.getElementById('detected-count'),
+    detectedList: document.getElementById('detected-files-list'),
+    editorPreviewCard: document.getElementById('editor-preview-card'),
+    editorPreviewTitle: document.getElementById('editor-preview-title'),
+    editorPreviewCode: document.getElementById('editor-preview-code'),
+    btnPreviewToEditor: document.getElementById('btn-preview-to-editor'),
+    inspectorFilename: document.getElementById('inspector-filename'),
+    inspectorStats: document.getElementById('inspector-stats'),
+    inspectorHexRows: document.getElementById('inspector-hex-rows'),
+    btnInspectorExport: document.getElementById('btn-inspector-export'),
+    btnImportDevice: document.getElementById('btn-import-device'),
+    btnNewFile: document.getElementById('btn-new-file'),
+    filesFilterBar: document.getElementById('files-filter-bar'),
+    filesEmptyCard: document.getElementById('files-empty-card'),
+    btnEmptyImport: document.getElementById('btn-empty-import'),
+    btnEmptyNew: document.getElementById('btn-empty-new'),
+    filesList: document.getElementById('files-list'),
+    filesPreviewCard: document.getElementById('files-preview-card'),
+    filesPreviewTitle: document.getElementById('files-preview-title'),
+    filesPreviewBadge: document.getElementById('files-preview-badge'),
+    filesPreviewCode: document.getElementById('files-preview-code'),
+    btnFilesEdit: document.getElementById('btn-files-edit'),
+    btnFilesExport: document.getElementById('btn-files-export'),
+    btnFilesDelete: document.getElementById('btn-files-delete'),
+    templatesList: document.getElementById('templates-list'),
+    modalNewFile: document.getElementById('modal-new-file'),
+    newFileName: document.getElementById('new-file-name'),
+    newFileDesc: document.getElementById('new-file-desc'),
+    fmtChoices: Array.from(document.querySelectorAll('.fmt-choice')),
+    btnModalCancel: document.getElementById('btn-modal-cancel'),
+    btnModalCreate: document.getElementById('btn-modal-create'),
+    modalApiKey: document.getElementById('modal-api-key'),
+    apiKeyInput: document.getElementById('api-key-input'),
+    apiKeyErrorBanner: document.getElementById('api-key-error-banner'),
+    btnToggleKeyVis: document.getElementById('btn-toggle-key-vis'),
+    btnKeyClear: document.getElementById('btn-key-clear'),
+    btnKeyCancel: document.getElementById('btn-key-cancel'),
+    btnKeySave: document.getElementById('btn-key-save'),
+    toastBanner: document.getElementById('toast-banner')
+  };
+
+  let toastTimer = null;
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function bytesToBase64(uint8) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < uint8.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, uint8.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const len = bin.length;
+    const out = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function highlightCleoLine(line) {
+    if (!line) return '';
+    const trimmed = line.trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith(';')) {
+      return '<span class="tok-comment">' + escapeHtml(line) + '</span>';
+    }
+    if (/^\s*\{\$CLEO/i.test(line)) {
+      return '<span class="tok-dir">' + escapeHtml(line) + '</span>';
+    }
+    if (/^\s*:[A-Za-z0-9_]+\s*$/.test(line)) {
+      return '<span class="tok-label">' + escapeHtml(line) + '</span>';
+    }
+
+    const tokenRegex = /('[^']*'|"[^"]*"|\{(?!\$)[^}]*\}|\b(?:not\s+)?[0-9A-Fa-f]{4}:|#[A-Za-z0-9_]+|@[A-Za-z0-9_]+|\$[A-Za-z0-9_]+|\b\d+@|\b-?0x[0-9A-Fa-f]+\b|\b-?\d+\.\d+\b|\b-?\d+\b|\b[A-Za-z]+\.[A-Za-z0-9_]+\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\/\/.*$|;.*$)/g;
+    let out = '';
+    let lastIdx = 0;
+    let match;
+    while ((match = tokenRegex.exec(line)) !== null) {
+      if (match.index > lastIdx) {
+        out += escapeHtml(line.slice(lastIdx, match.index));
+      }
+      const tok = match[0];
+      let cls = '';
+      if (tok.startsWith('//') || tok.startsWith(';') || (tok.startsWith('{') && !tok.startsWith('{$'))) cls = 'tok-comment';
+      else if (tok.startsWith("'") || tok.startsWith('"')) cls = 'tok-str';
+      else if (tok.endsWith(':')) cls = 'tok-opcode';
+      else if (tok.startsWith('#')) cls = 'tok-model';
+      else if (tok.startsWith('@')) cls = 'tok-label';
+      else if (tok.startsWith('$') || tok.endsWith('@')) cls = 'tok-var';
+      else if (/^-?(?:0x|\d)/i.test(tok)) cls = 'tok-num';
+      else if (tok.includes('.') || SANNY_KEYWORDS.has(tok.toLowerCase())) cls = 'tok-sanny';
+
+      if (cls) {
+        out += '<span class="' + cls + '">' + escapeHtml(tok) + '</span>';
+      } else {
+        out += escapeHtml(tok);
+      }
+      lastIdx = tokenRegex.lastIndex;
+    }
+    if (lastIdx < line.length) {
+      out += escapeHtml(line.slice(lastIdx));
+    }
+    return out;
+  }
+
+  function highlightCleoSource(code) {
+    return code.split('\n').map(highlightCleoLine).join('\n');
+  }
+
+  function getActiveTab() {
+    return state.openTabs.find((t) => t.id === state.activeTabId) || state.openTabs[0] || null;
+  }
+
+  function createBlankTab() {
+    return {
+      id: 'draft_' + Date.now(),
+      fileName: 'nuevo_mod.csa',
+      format: 'csa',
+      description: 'Script CLEO personalizado.',
+      sourceCode: '',
+      dirty: false,
+      lastCompileResult: null,
+      isBlankDraft: true
+    };
+  }
+
+  function computeRealProjectMetrics(project) {
+    if (project.byteSize > 0 && project.compiledBase64) {
+      return project;
+    }
+    const res = Cleo.compileCleoScript(project.sourceCode, project.format);
+    if (res.success) {
+      return {
+        ...project,
+        compiledBase64: bytesToBase64(res.bytes),
+        byteSize: res.byteLength
+      };
+    }
+    return project;
+  }
+
+  function updateApiKeyIndicator() {
+    dom.apiKeyDot.classList.toggle('configured', state.hasApiKey);
+  }
+
+  function applyTheme(theme, persist) {
+    state.theme = theme === 'dark' ? 'dark' : 'light';
+    dom.html.setAttribute('data-theme', state.theme);
+    if (persist && window.AndroidBridge && window.AndroidBridge.setTheme) {
+      window.AndroidBridge.setTheme(state.theme);
+    }
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    dom.navItems.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    Object.keys(dom.views).forEach((key) => {
+      dom.views[key].classList.toggle('active', key === tabName);
+    });
+    if (tabName === 'files') {
+      renderFilesView();
+    } else if (tabName === 'templates') {
+      renderTemplates();
+    } else if (tabName === 'editor') {
+      syncEditorToActiveTab();
+    }
+  }
+
+  function setEditorSubMode(mode) {
+    state.editorSubMode = mode;
+    dom.segCode.classList.toggle('active', mode === 'code');
+    dom.segInspect.classList.toggle('active', mode === 'inspect');
+    dom.segCode.setAttribute('aria-selected', mode === 'code' ? 'true' : 'false');
+    dom.segInspect.setAttribute('aria-selected', mode === 'inspect' ? 'true' : 'false');
+    dom.editorCodePane.classList.toggle('hidden', mode !== 'code');
+    dom.editorInspectPane.classList.toggle('hidden', mode !== 'inspect');
+    if (mode === 'inspect') {
+      renderBinaryInspector();
+    }
+  }
+
+  function renderOpenTabs() {
+    dom.openTabsStrip.innerHTML = '';
+    state.openTabs.forEach((tab) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'file-tab-pill' + (tab.id === state.activeTabId ? ' active' : '');
+      const label = document.createElement('span');
+      label.textContent = tab.fileName + (tab.dirty ? ' •' : '');
+      btn.appendChild(label);
+
+      if (state.openTabs.length > 1) {
+        const closeSpan = document.createElement('span');
+        closeSpan.className = 'file-tab-close';
+        closeSpan.textContent = '×';
+        closeSpan.title = 'Cerrar pestaña';
+        closeSpan.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeOpenTab(tab.id);
+        });
+        btn.appendChild(closeSpan);
+      }
+
+      btn.addEventListener('click', () => {
+        state.activeTabId = tab.id;
+        syncEditorToActiveTab();
+      });
+      dom.openTabsStrip.appendChild(btn);
+    });
+
+    const active = getActiveTab();
+    if (active) {
+      dom.activeFormatBadge.textContent = '.' + active.format.toUpperCase();
+    }
+  }
+
+  function closeOpenTab(tabId) {
+    if (state.openTabs.length <= 1) return;
+    const idx = state.openTabs.findIndex((t) => t.id === tabId);
+    if (idx === -1) return;
+    state.openTabs.splice(idx, 1);
+    if (state.activeTabId === tabId) {
+      const next = state.openTabs[Math.max(0, idx - 1)];
+      state.activeTabId = next ? next.id : null;
+    }
+    syncEditorToActiveTab();
+  }
+
+  function openProjectInEditor(project, autoCompile) {
+    // Replace empty unmodified draft tab cleanly
+    if (
+      state.openTabs.length === 1 &&
+      state.openTabs[0].isBlankDraft &&
+      !state.openTabs[0].sourceCode.trim()
+    ) {
+      state.openTabs = [];
+    }
+
+    const existing = state.openTabs.find((t) => t.id === project.id);
+    if (existing) {
+      state.activeTabId = existing.id;
+    } else {
+      state.openTabs.push({
+        id: project.id,
+        fileName: project.fileName,
+        format: project.format,
+        description: project.description || '',
+        sourceCode: project.sourceCode,
+        dirty: false,
+        lastCompileResult: null,
+        isBlankDraft: false
+      });
+      state.activeTabId = project.id;
+    }
+    if (autoCompile) {
+      runCompile(true);
+    }
+    switchTab('editor');
+    setEditorSubMode('code');
+  }
+
+  function updateCodeVisuals(code) {
+    const lines = code.split('\n');
+    const count = lines.length;
+    dom.editorLineCount.textContent = count + (count === 1 ? ' línea' : ' líneas');
+
+    let nums = '';
+    for (let i = 1; i <= count; i++) {
+      nums += (i < 10 ? '0' + i : String(i)) + (i < count ? '\n' : '');
+    }
+    dom.lineNumbers.textContent = nums;
+    dom.codeHighlightInner.innerHTML = code ? highlightCleoSource(code) + (code.endsWith('\n') ? ' ' : '') : '';
+  }
+
+  function syncEditorToActiveTab() {
+    if (state.openTabs.length === 0) {
+      const blank = createBlankTab();
+      state.openTabs.push(blank);
+      state.activeTabId = blank.id;
+    }
+
+    renderOpenTabs();
+    const active = getActiveTab();
+    if (!active) return;
+
+    if (dom.codeTextarea.value !== active.sourceCode) {
+      dom.codeTextarea.value = active.sourceCode;
+    }
+    updateCodeVisuals(active.sourceCode);
+
+    if (!active.lastCompileResult && active.sourceCode.trim()) {
+      active.lastCompileResult = Cleo.compileCleoScript(active.sourceCode, active.format);
+    }
+    renderConsole(active.lastCompileResult, active);
+    renderDetectedFiles();
+    if (state.editorSubMode === 'inspect') {
+      renderBinaryInspector();
+    }
+  }
+
+  function runCompile(silent) {
+    const active = getActiveTab();
+    if (!active) return;
+    active.sourceCode = dom.codeTextarea.value;
+    const res = Cleo.compileCleoScript(active.sourceCode, active.format);
+    active.lastCompileResult = res;
+    if (res.success) {
+      active.format = res.format;
+      if (!active.fileName.toLowerCase().endsWith('.' + res.format)) {
+        active.fileName = active.fileName.replace(/\.(csa|csi)$/i, '') + '.' + res.format;
+      }
+      renderOpenTabs();
+      if (!silent) {
+        window.showToast(`Compilado: ${Cleo.formatBytesSize(res.byteLength)} (${res.compileTimeMs} ms)`, false);
+      }
+    } else if (!silent) {
+      window.showToast(`Error de compilación (${res.errors.length})`, true);
+    }
+    renderConsole(res, active);
+    if (state.editorSubMode === 'inspect') {
+      renderBinaryInspector();
+    }
+  }
+
+  function renderConsole(res, activeTab) {
+    if (!res) {
+      dom.consoleStatusIcon.className = 'console-icon ok';
+      dom.consoleStatusIcon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="9 12.5 11.2 14.7 15.5 9.8"></polyline></svg>`;
+      dom.consoleErrorPill.className = 'status-pill ok';
+      dom.consoleErrorPill.textContent = 'Listo';
+      dom.consoleBody.innerHTML = `<div>&gt; Editor listo. Escribe código CLEO (XXXX: o Sanny Builder) y pulsa Compilar mod.</div>`;
+      return;
+    }
+
+    if (res.success) {
+      dom.consoleStatusIcon.className = 'console-icon ok';
+      dom.consoleStatusIcon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="9 12.5 11.2 14.7 15.5 9.8"></polyline></svg>`;
+      dom.consoleErrorPill.className = 'status-pill ok';
+      dom.consoleErrorPill.textContent = '0 errores';
+
+      const sizeText = Cleo.formatBytesSize(res.byteLength);
+      dom.consoleBody.innerHTML = `
+        <div>&gt; Compilador CLEO v3.2 Android · ${sizeText} · ${res.compileTimeMs} ms</div>
+        <div class="console-success-line">Salida: ${escapeHtml(activeTab.fileName)} (${res.instructionCount} instrucciones, ${res.byteLength} bytes SCM)</div>
+        ${res.warnings.length ? `<div style="margin-top:4px;opacity:0.85;">Aviso: ${escapeHtml(res.warnings[0])}</div>` : ''}
+        <div class="console-actions">
+          <button id="btn-console-export" class="btn-soft-sm" type="button">Descargar .${res.format}</button>
+          <button id="btn-console-inspect" class="btn-outline-sm" type="button">Inspeccionar bytes</button>
+        </div>
+      `;
+      document.getElementById('btn-console-export').addEventListener('click', () => {
+        exportCompiledBytes(activeTab.fileName, res.bytes);
+      });
+      document.getElementById('btn-console-inspect').addEventListener('click', () => {
+        setEditorSubMode('inspect');
+      });
+    } else {
+      dom.consoleStatusIcon.className = 'console-icon err';
+      dom.consoleStatusIcon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+      dom.consoleErrorPill.className = 'status-pill err';
+      dom.consoleErrorPill.textContent = `${res.errors.length} ${res.errors.length === 1 ? 'error' : 'errores'}`;
+
+      dom.consoleBody.innerHTML = `<div>&gt; Compilación detenida (${res.compileTimeMs} ms):</div>`;
+      res.errors.forEach((err) => {
+        const div = document.createElement('div');
+        div.className = 'console-error-item';
+        div.textContent = `Línea ${err.line}: ${err.message}`;
+        div.addEventListener('click', () => focusLineInEditor(err.line));
+        dom.consoleBody.appendChild(div);
+      });
+
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'console-actions';
+      const aiBtn = document.createElement('button');
+      aiBtn.id = 'btn-ai-fix';
+      aiBtn.type = 'button';
+      aiBtn.className = 'btn-ai-fix';
+      aiBtn.disabled = state.isAiFixing;
+      aiBtn.innerHTML = state.isAiFixing
+        ? `<span>Corrigiendo con IA...</span>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.7L18.5 9l-4.6 1.3L12 15l-1.9-4.7L5.5 9l4.6-1.3L12 3z"></path><path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z"></path></svg><span>Arreglar con IA</span>`;
+      aiBtn.addEventListener('click', triggerAiFix);
+      actionsRow.appendChild(aiBtn);
+      dom.consoleBody.appendChild(actionsRow);
+    }
+  }
+
+  function triggerAiFix() {
+    if (state.isAiFixing) return;
+    const active = getActiveTab();
+    if (!active || !active.lastCompileResult || active.lastCompileResult.success) return;
+
+    if (!window.AndroidBridge || !window.AndroidBridge.fixScriptWithAi) {
+      window.showToast('La función de IA requiere la app Android.', true);
+      return;
+    }
+
+    const hasKey = state.hasApiKey || (window.AndroidBridge.hasApiKey && window.AndroidBridge.hasApiKey());
+    if (!hasKey) {
+      state.pendingAiFixAfterKey = true;
+      openApiKeyModal('');
+      return;
+    }
+
+    executeAiFixRequest(active);
+  }
+
+  function executeAiFixRequest(active) {
+    state.isAiFixing = true;
+    renderConsole(active.lastCompileResult, active);
+
+    const errorsSummary = active.lastCompileResult.errors
+      .map((e) => `Línea ${e.line}: ${e.message}${e.codeLine ? ` [${e.codeLine}]` : ''}`)
+      .join('\n');
+
+    window.AndroidBridge.fixScriptWithAi(
+      dom.codeTextarea.value,
+      errorsSummary,
+      active.format || 'csa'
+    );
+  }
+
+  function focusLineInEditor(lineNumber) {
+    const lines = dom.codeTextarea.value.split('\n');
+    const targetIdx = Math.max(0, Math.min(lines.length - 1, lineNumber - 1));
+    let charPos = 0;
+    for (let i = 0; i < targetIdx; i++) {
+      charPos += lines[i].length + 1;
+    }
+    dom.codeTextarea.focus();
+    dom.codeTextarea.setSelectionRange(charPos, charPos + lines[targetIdx].length);
+  }
+
+  function renderBinaryInspector() {
+    const active = getActiveTab();
+    if (!active) return;
+    if (!active.sourceCode.trim()) {
+      dom.inspectorFilename.textContent = active.fileName;
+      dom.inspectorStats.textContent = 'Escribe o carga un script CLEO para ver sus bytes SCM.';
+      dom.inspectorHexRows.innerHTML = `<div style="padding:14px;color:var(--text-secondary);">El editor está vacío.</div>`;
+      dom.btnInspectorExport.disabled = true;
+      return;
+    }
+
+    const res = active.lastCompileResult || Cleo.compileCleoScript(active.sourceCode, active.format);
+    active.lastCompileResult = res;
+    dom.inspectorFilename.textContent = active.fileName;
+
+    if (!res.success || res.byteLength === 0) {
+      dom.inspectorStats.textContent = 'Compila el script sin errores para inspeccionar sus bytes SCM.';
+      dom.inspectorHexRows.innerHTML = `<div style="padding:14px;color:var(--text-secondary);">Hay ${res.errors.length} error(es) de compilación pendientes.</div>`;
+      dom.btnInspectorExport.disabled = true;
+      return;
+    }
+
+    dom.btnInspectorExport.disabled = false;
+    const dis = Cleo.disassembleCleoBinary(res.bytes, res.format);
+    dom.inspectorStats.textContent = `.${res.format.toUpperCase()} · ${res.byteLength} bytes (${Cleo.formatBytesSize(res.byteLength)}) · ${dis.instructionCount} instrucciones SCM`;
+
+    dom.inspectorHexRows.innerHTML = '';
+    dis.hexLines.forEach((row) => {
+      const el = document.createElement('div');
+      el.className = 'hex-row';
+      el.innerHTML = `
+        <span class="hex-off">${escapeHtml(row.offset)}</span>
+        <span class="hex-bytes">${escapeHtml(row.hex)}</span>
+        <span class="hex-inst">${escapeHtml(row.instruction)}</span>
+      `;
+      dom.inspectorHexRows.appendChild(el);
+    });
+  }
+
+  function renderDetectedFiles() {
+    if (state.projects.length === 0) {
+      dom.detectedSection.classList.add('hidden');
+      return;
+    }
+    dom.detectedSection.classList.remove('hidden');
+    const items = state.projects.slice(0, 4);
+    dom.detectedCount.textContent = `${state.projects.length} ${state.projects.length === 1 ? 'mod' : 'mods'}`;
+    dom.detectedList.innerHTML = '';
+
+    items.forEach((proj) => {
+      const card = document.createElement('div');
+      card.className = 'file-card' + (proj.id === state.selectedDetectedId ? ' selected' : '');
+      const sizeStr = proj.byteSize > 0 ? Cleo.formatBytesSize(proj.byteSize) : 'Sin compilar';
+      card.innerHTML = `
+        <div class="file-card-top">
+          <div class="file-card-name-group">
+            <span class="ext-badge">.${escapeHtml(proj.format.toUpperCase())}</span>
+            <span class="file-card-name">${escapeHtml(proj.fileName)}</span>
+          </div>
+          <span class="file-card-size">${escapeHtml(sizeStr)}</span>
+        </div>
+        <p class="file-card-desc">${escapeHtml(proj.description || 'Script CLEO para GTA San Andreas Android.')}</p>
+      `;
+      card.addEventListener('click', () => {
+        state.selectedDetectedId = proj.id;
+        renderDetectedFiles();
+        renderEditorPreview(proj);
+      });
+      dom.detectedList.appendChild(card);
+    });
+
+    const selected = state.projects.find((p) => p.id === state.selectedDetectedId) || state.projects[0];
+    if (selected) {
+      state.selectedDetectedId = selected.id;
+      renderEditorPreview(selected);
+    } else {
+      dom.editorPreviewCard.classList.add('hidden');
+    }
+  }
+
+  function renderEditorPreview(project) {
+    dom.editorPreviewCard.classList.remove('hidden');
+    dom.editorPreviewTitle.textContent = `Vista previa: ${project.fileName}`;
+    const previewLines = project.sourceCode.split('\n').slice(0, 6).join('\n');
+    dom.editorPreviewCode.innerHTML = highlightCleoSource(previewLines);
+    dom.btnPreviewToEditor.onclick = () => openProjectInEditor(project, true);
+  }
+
+  function renderFilesView() {
+    const allCount = state.projects.length;
+    const csaCount = state.projects.filter((p) => p.format === 'csa').length;
+    const csiCount = state.projects.filter((p) => p.format === 'csi').length;
+
+    const filterButtons = dom.filesFilterBar.querySelectorAll('.seg-btn');
+    filterButtons.forEach((btn) => {
+      const f = btn.dataset.filter;
+      btn.classList.toggle('active', f === state.filesFilter);
+      if (f === 'all') btn.textContent = `Todos (${allCount})`;
+      if (f === 'csa') btn.textContent = `.CSA (${csaCount})`;
+      if (f === 'csi') btn.textContent = `.CSI (${csiCount})`;
+    });
+
+    const filtered = state.projects.filter((p) =>
+      state.filesFilter === 'all' ? true : p.format === state.filesFilter
+    );
+
+    if (!filtered.some((p) => p.id === state.selectedFileId)) {
+      state.selectedFileId = filtered[0] ? filtered[0].id : null;
+    }
+
+    dom.filesList.innerHTML = '';
+
+    if (allCount === 0) {
+      dom.filesEmptyCard.classList.remove('hidden');
+      dom.filesPreviewCard.classList.add('hidden');
+      return;
+    }
+
+    dom.filesEmptyCard.classList.add('hidden');
+
+    if (filtered.length === 0) {
+      const emptyFilter = document.createElement('div');
+      emptyFilter.className = 'file-card';
+      emptyFilter.innerHTML = `<p class="file-card-desc" style="margin:0;">No hay archivos .${state.filesFilter.toUpperCase()} guardados todavía.</p>`;
+      dom.filesList.appendChild(emptyFilter);
+      dom.filesPreviewCard.classList.add('hidden');
+      return;
+    }
+
+    filtered.forEach((proj) => {
+      const card = document.createElement('div');
+      card.className = 'file-card' + (proj.id === state.selectedFileId ? ' selected' : '');
+      const sizeStr = proj.byteSize > 0 ? Cleo.formatBytesSize(proj.byteSize) : 'Sin compilar';
+      card.innerHTML = `
+        <div class="file-card-top">
+          <div class="file-card-name-group">
+            <span class="ext-badge">.${escapeHtml(proj.format.toUpperCase())}</span>
+            <span class="file-card-name">${escapeHtml(proj.fileName)}</span>
+          </div>
+          <span class="file-card-size">${escapeHtml(sizeStr)}</span>
+        </div>
+        <p class="file-card-desc">${escapeHtml(proj.description || 'Script CLEO Android.')}</p>
+      `;
+      card.addEventListener('click', () => {
+        state.selectedFileId = proj.id;
+        renderFilesView();
+      });
+      dom.filesList.appendChild(card);
+    });
+
+    const selected = filtered.find((p) => p.id === state.selectedFileId) || null;
+    if (selected) {
+      dom.filesPreviewCard.classList.remove('hidden');
+      dom.filesPreviewTitle.textContent = `Código: ${selected.fileName}`;
+      dom.filesPreviewBadge.textContent = selected.isDisassembled ? 'Desensamblado' : 'Código CLEO';
+      dom.filesPreviewCode.innerHTML = highlightCleoSource(selected.sourceCode);
+    } else {
+      dom.filesPreviewCard.classList.add('hidden');
+    }
+  }
+
+  function renderTemplates() {
+    if (dom.templatesList.childElementCount > 0) return;
+    TEMPLATES.forEach((tpl) => {
+      const card = document.createElement('div');
+      card.className = 'template-card';
+      card.innerHTML = `
+        <div class="template-top">
+          <h3 class="template-title">${escapeHtml(tpl.title)}</h3>
+          <span class="ext-badge">.${escapeHtml(tpl.format.toUpperCase())}</span>
+        </div>
+        <p class="template-desc">${escapeHtml(tpl.description)}</p>
+        <pre class="template-snippet">${highlightCleoSource(tpl.preview)}</pre>
+        <div class="template-footer">
+          <button class="btn-primary-sm" type="button">Usar plantilla</button>
+        </div>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        const newProj = {
+          id: 'tpl_' + tpl.id + '_' + Date.now(),
+          fileName: tpl.fileName,
+          format: tpl.format,
+          description: tpl.description,
+          sourceCode: tpl.code,
+          compiledBase64: '',
+          byteSize: 0,
+          updatedAt: Date.now()
+        };
+        const withMetrics = computeRealProjectMetrics(newProj);
+        state.projects.unshift(withMetrics);
+        openProjectInEditor(withMetrics, true);
+        if (window.AndroidBridge && window.AndroidBridge.saveProject) {
+          window.AndroidBridge.saveProject(JSON.stringify(withMetrics));
+        }
+        window.showToast(`Plantilla cargada: ${tpl.fileName}`, false);
+      });
+      dom.templatesList.appendChild(card);
+    });
+  }
+
+  function renderQuickOpcodes() {
+    dom.opcodesChips.innerHTML = '';
+    QUICK_OPCODES.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opcode-chip';
+      btn.textContent = item.label;
+      btn.addEventListener('click', () => insertAtCursor(item.insert));
+      dom.opcodesChips.appendChild(btn);
+    });
+  }
+
+  function insertAtCursor(snippet) {
+    const ta = dom.codeTextarea;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const before = ta.value.slice(0, start);
+    const after = ta.value.slice(end);
+    const needsNewlineBefore = before.length > 0 && !before.endsWith('\n') && (snippet.includes(':') || snippet.startsWith('if') || snippet.startsWith('jf') || snippet.startsWith('jump'));
+    const insertion = (needsNewlineBefore ? '\n' : '') + snippet;
+    ta.value = before + insertion + after;
+    const newPos = start + insertion.length;
+    ta.focus();
+    ta.setSelectionRange(newPos, newPos);
+
+    const active = getActiveTab();
+    if (active) {
+      active.sourceCode = ta.value;
+      active.dirty = true;
+      active.isBlankDraft = false;
+      renderOpenTabs();
+    }
+    updateCodeVisuals(ta.value);
+  }
+
+  function saveCurrentTab() {
+    const active = getActiveTab();
+    if (!active) return;
+    active.sourceCode = dom.codeTextarea.value;
+    if (!active.sourceCode.trim()) {
+      window.showToast('Escribe algún código CLEO antes de guardar.', true);
+      return;
+    }
+
+    const res = Cleo.compileCleoScript(active.sourceCode, active.format);
+    active.lastCompileResult = res;
+    active.isBlankDraft = false;
+
+    const existing = state.projects.find((p) => p.id === active.id);
+    const projectToSave = {
+      id: active.id,
+      fileName: active.fileName,
+      format: res.success ? res.format : active.format,
+      description: (existing && existing.description) || active.description || 'Script CLEO personalizado',
+      sourceCode: active.sourceCode,
+      compiledBase64: res.success ? bytesToBase64(res.bytes) : '',
+      byteSize: res.success ? res.byteLength : 0,
+      updatedAt: Date.now()
+    };
+
+    const idx = state.projects.findIndex((p) => p.id === active.id);
+    if (idx >= 0) {
+      state.projects[idx] = projectToSave;
+    } else {
+      state.projects.unshift(projectToSave);
+    }
+    active.dirty = false;
+    renderOpenTabs();
+    renderConsole(res, active);
+    renderDetectedFiles();
+
+    if (window.AndroidBridge && window.AndroidBridge.saveProject) {
+      window.AndroidBridge.saveProject(JSON.stringify(projectToSave));
+    }
+    window.showToast(
+      res.success
+        ? `Guardado (${Cleo.formatBytesSize(res.byteLength)})`
+        : 'Código guardado (con errores pendientes)',
+      false
+    );
+  }
+
+  function exportCompiledBytes(fileName, uint8) {
+    if (!uint8 || uint8.length === 0) {
+      window.showToast('Compila el script primero para exportar el binario.', true);
+      return;
+    }
+    const b64 = bytesToBase64(uint8);
+    if (window.AndroidBridge && window.AndroidBridge.exportBinaryFile) {
+      window.AndroidBridge.exportBinaryFile(fileName, b64);
+    } else {
+      const blob = new Blob([uint8], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // Modal: New File
+  function openNewFileModal() {
+    dom.newFileName.value = '';
+    dom.newFileDesc.value = '';
+    setModalFormat('csa');
+    dom.modalNewFile.classList.remove('hidden');
+    setTimeout(() => dom.newFileName.focus(), 50);
+  }
+
+  function closeNewFileModal() {
+    dom.modalNewFile.classList.add('hidden');
+  }
+
+  function setModalFormat(fmt) {
+    state.newModalFormat = fmt;
+    dom.fmtChoices.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.fmt === fmt);
+    });
+  }
+
+  function createNewFileFromModal() {
+    let rawName = dom.newFileName.value.trim() || 'nuevo_mod';
+    rawName = rawName.replace(/\.(csa|csi)$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '_');
+    const fmt = state.newModalFormat;
+    const fileName = `${rawName}.${fmt}`;
+    const threadName = rawName.toUpperCase().slice(0, 7) || 'MYMOD';
+    const desc = dom.newFileDesc.value.trim() || `Script .${fmt.toUpperCase()} creado en CLEO Studio.`;
+
+    const starterCode =
+      fmt === 'csa'
+        ? `{$CLEO .csa}\n0000: NOP\n03A4: thread '${threadName}'\n\n:MAIN_LOOP\n0001: wait 250 ms\n0002: jump @MAIN_LOOP`
+        : `{$CLEO .csi}\n0000: NOP\n03A4: thread '${threadName}'\n0ACD: show_text_highpriority "Mod activado" time 2000\n0A93: end_custom_thread`;
+
+    const proj = computeRealProjectMetrics({
+      id: 'proj_' + Date.now(),
+      fileName,
+      format: fmt,
+      description: desc,
+      sourceCode: starterCode,
+      compiledBase64: '',
+      byteSize: 0,
+      updatedAt: Date.now()
+    });
+
+    state.projects.unshift(proj);
+    if (window.AndroidBridge && window.AndroidBridge.saveProject) {
+      window.AndroidBridge.saveProject(JSON.stringify(proj));
+    }
+    closeNewFileModal();
+    openProjectInEditor(proj, true);
+    window.showToast(`Creado ${fileName}`, false);
+  }
+
+  // Modal: Google AI Studio API Key
+  function openApiKeyModal(errorMessage) {
+    dom.apiKeyInput.value = '';
+    dom.apiKeyInput.type = 'password';
+    if (errorMessage) {
+      dom.apiKeyErrorBanner.textContent = errorMessage;
+      dom.apiKeyErrorBanner.classList.remove('hidden');
+    } else {
+      dom.apiKeyErrorBanner.classList.add('hidden');
+    }
+    dom.btnKeyClear.classList.toggle('hidden', !state.hasApiKey);
+    dom.btnKeySave.textContent = state.pendingAiFixAfterKey ? 'Guardar y arreglar' : 'Guardar clave';
+    dom.modalApiKey.classList.remove('hidden');
+    setTimeout(() => dom.apiKeyInput.focus(), 60);
+  }
+
+  function closeApiKeyModal() {
+    dom.modalApiKey.classList.add('hidden');
+    state.pendingAiFixAfterKey = false;
+  }
+
+  function submitApiKey() {
+    const key = dom.apiKeyInput.value.trim();
+    if (!key) {
+      dom.apiKeyErrorBanner.textContent = 'Pega tu API Key de Google AI Studio antes de continuar.';
+      dom.apiKeyErrorBanner.classList.remove('hidden');
+      return;
+    }
+
+    const shouldFixAfter = state.pendingAiFixAfterKey;
+    state.pendingAiFixAfterKey = false;
+    state.hasApiKey = true;
+    updateApiKeyIndicator();
+    dom.modalApiKey.classList.add('hidden');
+
+    if (window.AndroidBridge && window.AndroidBridge.saveApiKey) {
+      window.AndroidBridge.saveApiKey(key);
+    }
+
+    if (shouldFixAfter) {
+      const active = getActiveTab();
+      if (active && active.lastCompileResult && !active.lastCompileResult.success) {
+        setTimeout(() => executeAiFixRequest(active), 120);
+      }
+    }
+  }
+
+  function bindEvents() {
+    dom.themeToggle.addEventListener('click', () => {
+      applyTheme(state.theme === 'light' ? 'dark' : 'light', true);
+    });
+
+    dom.btnApiKey.addEventListener('click', () => {
+      state.pendingAiFixAfterKey = false;
+      openApiKeyModal('');
+    });
+
+    dom.btnToggleKeyVis.addEventListener('click', () => {
+      dom.apiKeyInput.type = dom.apiKeyInput.type === 'password' ? 'text' : 'password';
+    });
+
+    dom.btnKeyCancel.addEventListener('click', closeApiKeyModal);
+    dom.btnKeySave.addEventListener('click', submitApiKey);
+    dom.btnKeyClear.addEventListener('click', () => {
+      state.hasApiKey = false;
+      updateApiKeyIndicator();
+      if (window.AndroidBridge && window.AndroidBridge.clearApiKey) {
+        window.AndroidBridge.clearApiKey();
+      }
+      closeApiKeyModal();
+    });
+    dom.modalApiKey.addEventListener('click', (e) => {
+      if (e.target === dom.modalApiKey) closeApiKeyModal();
+    });
+
+    dom.navItems.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    dom.segCode.addEventListener('click', () => setEditorSubMode('code'));
+    dom.segInspect.addEventListener('click', () => setEditorSubMode('inspect'));
+
+    dom.activeFormatBadge.addEventListener('click', () => {
+      const active = getActiveTab();
+      if (!active) return;
+      const nextFmt = active.format === 'csa' ? 'csi' : 'csa';
+      active.format = nextFmt;
+      active.fileName = active.fileName.replace(/\.(csa|csi)$/i, '') + '.' + nextFmt;
+      active.sourceCode = active.sourceCode.replace(/\{\$CLEO\s+\.(csa|csi)\}/i, `{$CLEO .${nextFmt}}`);
+      active.dirty = true;
+      syncEditorToActiveTab();
+    });
+
+    dom.codeTextarea.addEventListener('input', () => {
+      const active = getActiveTab();
+      if (active) {
+        active.sourceCode = dom.codeTextarea.value;
+        active.dirty = true;
+        if (active.sourceCode.trim()) active.isBlankDraft = false;
+        renderOpenTabs();
+      }
+      updateCodeVisuals(dom.codeTextarea.value);
+    });
+
+    dom.codeTextarea.addEventListener('scroll', () => {
+      dom.codeHighlight.scrollTop = dom.codeTextarea.scrollTop;
+      dom.codeHighlight.scrollLeft = dom.codeTextarea.scrollLeft;
+      dom.lineNumbers.scrollTop = dom.codeTextarea.scrollTop;
+    });
+
+    dom.btnCompile.addEventListener('click', () => runCompile(false));
+    dom.btnSave.addEventListener('click', saveCurrentTab);
+
+    dom.btnInspectorExport.addEventListener('click', () => {
+      const active = getActiveTab();
+      if (!active || !active.lastCompileResult || !active.lastCompileResult.success) return;
+      exportCompiledBytes(active.fileName, active.lastCompileResult.bytes);
+    });
+
+    const triggerPickFile = () => {
+      if (window.AndroidBridge && window.AndroidBridge.pickBinaryFile) {
+        window.AndroidBridge.pickBinaryFile();
+      } else {
+        window.showToast('Selector de archivos disponible en Android.', true);
+      }
+    };
+
+    dom.btnImportDevice.addEventListener('click', triggerPickFile);
+    dom.btnEmptyImport.addEventListener('click', triggerPickFile);
+    dom.btnNewFile.addEventListener('click', openNewFileModal);
+    dom.btnEmptyNew.addEventListener('click', openNewFileModal);
+
+    dom.btnModalCancel.addEventListener('click', closeNewFileModal);
+    dom.btnModalCreate.addEventListener('click', createNewFileFromModal);
+    dom.modalNewFile.addEventListener('click', (e) => {
+      if (e.target === dom.modalNewFile) closeNewFileModal();
+    });
+    dom.fmtChoices.forEach((btn) => {
+      btn.addEventListener('click', () => setModalFormat(btn.dataset.fmt));
+    });
+
+    dom.filesFilterBar.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.filesFilter = btn.dataset.filter;
+        renderFilesView();
+      });
+    });
+
+    dom.btnFilesEdit.addEventListener('click', () => {
+      const proj = state.projects.find((p) => p.id === state.selectedFileId);
+      if (proj) openProjectInEditor(proj, true);
+    });
+
+    dom.btnFilesExport.addEventListener('click', () => {
+      const proj = state.projects.find((p) => p.id === state.selectedFileId);
+      if (!proj) return;
+      const res = Cleo.compileCleoScript(proj.sourceCode, proj.format);
+      if (res.success) {
+        exportCompiledBytes(proj.fileName, res.bytes);
+      } else if (proj.compiledBase64) {
+        exportCompiledBytes(proj.fileName, base64ToBytes(proj.compiledBase64));
+      } else {
+        window.showToast('El archivo tiene errores de sintaxis; corrígelo en el editor primero.', true);
+      }
+    });
+
+    dom.btnFilesDelete.addEventListener('click', () => {
+      const proj = state.projects.find((p) => p.id === state.selectedFileId);
+      if (!proj) return;
+      state.projects = state.projects.filter((p) => p.id !== proj.id);
+      state.openTabs = state.openTabs.filter((t) => t.id !== proj.id);
+      if (!getActiveTab()) {
+        if (state.openTabs.length > 0) {
+          state.activeTabId = state.openTabs[0].id;
+        } else {
+          const blank = createBlankTab();
+          state.openTabs.push(blank);
+          state.activeTabId = blank.id;
+        }
+      }
+      if (window.AndroidBridge && window.AndroidBridge.deleteProject) {
+        window.AndroidBridge.deleteProject(proj.id);
+      }
+      renderFilesView();
+      renderDetectedFiles();
+      window.showToast(`Eliminado ${proj.fileName}`, false);
+    });
+  }
+
+  // Global Native Bridge Callbacks
+  window.showToast = function (message, isError) {
+    dom.toastBanner.textContent = message;
+    dom.toastBanner.classList.toggle('error', Boolean(isError));
+    dom.toastBanner.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      dom.toastBanner.classList.add('hidden');
+    }, 2700);
+  };
+
+  window.onApiKeyStatusChanged = function (hasKey) {
+    state.hasApiKey = Boolean(hasKey);
+    updateApiKeyIndicator();
+  };
+
+  window.onAiKeyRequired = function () {
+    state.isAiFixing = false;
+    state.hasApiKey = false;
+    updateApiKeyIndicator();
+    const active = getActiveTab();
+    if (active) renderConsole(active.lastCompileResult, active);
+    state.pendingAiFixAfterKey = true;
+    openApiKeyModal('');
+  };
+
+  window.onAiFixResult = function (payloadJson) {
+    state.isAiFixing = false;
+    const active = getActiveTab();
+    try {
+      const res = JSON.parse(payloadJson);
+      if (res.success && res.fixedCode) {
+        if (active) {
+          active.sourceCode = res.fixedCode;
+          active.dirty = true;
+          active.isBlankDraft = false;
+          dom.codeTextarea.value = res.fixedCode;
+          updateCodeVisuals(res.fixedCode);
+          renderOpenTabs();
+          runCompile(true);
+          if (active.lastCompileResult && active.lastCompileResult.success) {
+            window.showToast(`Corregido con IA y compilado (${Cleo.formatBytesSize(active.lastCompileResult.byteLength)})`, false);
+          } else {
+            window.showToast('Código actualizado por IA; revisa los detalles restantes.', true);
+          }
+        }
+      } else {
+        if (active) renderConsole(active.lastCompileResult, active);
+        if (res.invalidKey) {
+          state.pendingAiFixAfterKey = true;
+          openApiKeyModal(res.error || 'Tu API Key no es válida o expiró.');
+        } else {
+          window.showToast(res.error || 'No se pudo corregir el código con IA.', true);
+        }
+      }
+    } catch (_) {
+      if (active) renderConsole(active.lastCompileResult, active);
+      window.showToast('Respuesta inválida de la IA.', true);
+    }
+  };
+
+  window.onInitialStateLoaded = function (payloadJson) {
+    try {
+      const payload = JSON.parse(payloadJson);
+      if (payload.theme) {
+        applyTheme(payload.theme, false);
+      }
+      state.hasApiKey = Boolean(payload.hasApiKey);
+      updateApiKeyIndicator();
+
+      const list = (payload.projects || []).map(computeRealProjectMetrics);
+      state.projects = list;
+      if (state.openTabs.length === 0) {
+        if (list.length > 0) {
+          const first = list[0];
+          state.openTabs.push({
+            id: first.id,
+            fileName: first.fileName,
+            format: first.format,
+            description: first.description,
+            sourceCode: first.sourceCode,
+            dirty: false,
+            lastCompileResult: null,
+            isBlankDraft: false
+          });
+          state.activeTabId = first.id;
+        } else {
+          const blank = createBlankTab();
+          state.openTabs.push(blank);
+          state.activeTabId = blank.id;
+        }
+      }
+      syncEditorToActiveTab();
+      renderFilesView();
+    } catch (e) {
+      window.showToast('Error al inicializar CLEO Studio', true);
+    }
+  };
+
+  window.onProjectsUpdated = function (arrayJson) {
+    try {
+      const list = JSON.parse(arrayJson).map(computeRealProjectMetrics);
+      state.projects = list;
+      renderDetectedFiles();
+      if (state.activeTab === 'files') {
+        renderFilesView();
+      }
+    } catch (_) {}
+  };
+
+  window.onFileImported = function (payloadJson) {
+    try {
+      const payload = JSON.parse(payloadJson);
+      const fileName = payload.fileName || 'imported.csa';
+      const bytes = base64ToBytes(payload.base64Bytes || '');
+      const lower = fileName.toLowerCase();
+      const fmt = lower.endsWith('.csi') ? 'csi' : 'csa';
+
+      let sourceCode = '';
+      let isDisassembled = false;
+      let description = 'Archivo binario cargado desde el dispositivo.';
+
+      if (lower.endsWith('.txt') || lower.endsWith('.scm')) {
+        sourceCode = new TextDecoder('utf-8').decode(bytes);
+        description = 'Script de texto importado desde el dispositivo.';
+      } else {
+        const dis = Cleo.disassembleCleoBinary(bytes, fmt);
+        if (dis.success) {
+          sourceCode = dis.source;
+          isDisassembled = true;
+          description = `Desensamblado desde binario real (${bytes.length} bytes, ${dis.instructionCount} opcodes).`;
+        } else {
+          sourceCode =
+            `// Aviso de desensamblado: ${dis.errors.join(' | ')}\n` +
+            (dis.source || `{$CLEO .${fmt}}\n0000: NOP\n0A93: end_custom_thread`);
+          isDisassembled = true;
+          description = `Binario importado (${bytes.length} bytes).`;
+        }
+      }
+
+      const importedProj = {
+        id: 'imp_' + Date.now(),
+        fileName,
+        format: fmt,
+        description,
+        sourceCode,
+        compiledBase64: payload.base64Bytes || '',
+        byteSize: bytes.length,
+        updatedAt: Date.now(),
+        isDisassembled
+      };
+
+      state.projects.unshift(importedProj);
+      state.selectedFileId = importedProj.id;
+      if (window.AndroidBridge && window.AndroidBridge.saveProject) {
+        window.AndroidBridge.saveProject(JSON.stringify(importedProj));
+      }
+      switchTab('files');
+      renderFilesView();
+      window.showToast(`Desensamblado: ${fileName} (${Cleo.formatBytesSize(bytes.length)})`, false);
+    } catch (e) {
+      window.showToast('Error al procesar el archivo importado', true);
+    }
+  };
+
+  window.handleSystemBack = function () {
+    if (!dom.modalApiKey.classList.contains('hidden')) {
+      closeApiKeyModal();
+      return true;
+    }
+    if (!dom.modalNewFile.classList.contains('hidden')) {
+      closeNewFileModal();
+      return true;
+    }
+    if (state.activeTab === 'editor' && state.editorSubMode === 'inspect') {
+      setEditorSubMode('code');
+      return true;
+    }
+    if (state.activeTab !== 'editor') {
+      switchTab('editor');
+      return true;
+    }
+    return false;
+  };
+
+  // Boot
+  renderQuickOpcodes();
+  bindEvents();
+
+  if (window.AndroidBridge && window.AndroidBridge.getInitialState) {
+    window.AndroidBridge.getInitialState();
+  } else {
+    window.onInitialStateLoaded(JSON.stringify({ theme: 'light', hasApiKey: false, projects: [] }));
+  }
+})();
