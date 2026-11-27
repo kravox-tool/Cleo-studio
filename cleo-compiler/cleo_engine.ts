@@ -431,17 +431,43 @@ export const OPCODES: OpcodeDef[] = [
   { id: 0x0050, hex: '0050', name: 'gosub', template: 'gosub {label}', scmParams: [{ name: 'label', type: 'label' }] },
   { id: 0x0051, hex: '0051', name: 'return', template: 'return', scmParams: [] },
   { id: 0x0058, hex: '0058', name: 'add_var_int_to_var_int', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0059, hex: '0059', name: 'add_float_var_to_float_var', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x005A, hex: '005A', name: 'add_lvar_int_to_lvar_int', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
-  { id: 0x005E, hex: '005E', name: 'add_var_int_to_lvar_int', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
-  { id: 0x005F, hex: '005F', name: 'add_lvar_int_to_var_int', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x005B, hex: '005B', name: 'add_float_lvar_to_float_lvar', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x005C, hex: '005C', name: 'add_int_var_to_int_lvar', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x005D, hex: '005D', name: 'add_float_var_to_float_lvar', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x005E, hex: '005E', name: 'add_int_lvar_to_int_var', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x005F, hex: '005F', name: 'add_float_lvar_to_float_var', template: '{a} += {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0060, hex: '0060', name: 'sub_var_int_from_var_int', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0061, hex: '0061', name: 'sub_float_var_from_float_var', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0062, hex: '0062', name: 'sub_lvar_int_from_lvar_int', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0063, hex: '0063', name: 'sub_float_lvar_from_float_lvar', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0064, hex: '0064', name: 'sub_int_var_from_int_lvar', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0065, hex: '0065', name: 'sub_float_var_from_float_lvar', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0066, hex: '0066', name: 'sub_int_lvar_from_int_var', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0067, hex: '0067', name: 'sub_float_lvar_from_float_var', template: '{a} -= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0068, hex: '0068', name: 'mult_var_int_by_var_int', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0069, hex: '0069', name: 'mult_float_var_by_float_var', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x006A, hex: '006A', name: 'mult_lvar_int_by_lvar_int', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x006B, hex: '006B', name: 'mult_float_lvar_by_float_lvar', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x006C, hex: '006C', name: 'mult_int_var_by_int_lvar', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x006D, hex: '006D', name: 'mult_float_var_by_float_lvar', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x006E, hex: '006E', name: 'mult_int_lvar_by_int_var', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x006F, hex: '006F', name: 'mult_float_lvar_by_float_var', template: '{a} *= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0070, hex: '0070', name: 'div_var_int_by_var_int', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0071, hex: '0071', name: 'div_float_var_by_float_var', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0072, hex: '0072', name: 'div_lvar_int_by_lvar_int', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0073, hex: '0073', name: 'div_float_lvar_by_float_lvar', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0074, hex: '0074', name: 'div_int_var_by_int_lvar', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0075, hex: '0075', name: 'div_float_var_by_float_lvar', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0076, hex: '0076', name: 'div_int_lvar_by_int_var', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0077, hex: '0077', name: 'div_float_lvar_by_float_var', template: '{a} /= {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0084, hex: '0084', name: 'set_var_int_to_var_int', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x0085, hex: '0085', name: 'set_lvar_int_to_lvar_int', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0086, hex: '0086', name: 'set_var_float_to_var_float', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0087, hex: '0087', name: 'set_lvar_float_to_lvar_float', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0088, hex: '0088', name: 'set_var_float_to_lvar_float', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
+  { id: 0x0089, hex: '0089', name: 'set_lvar_float_to_var_float', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x008A, hex: '008A', name: 'set_var_int_to_lvar_int', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x008B, hex: '008B', name: 'set_lvar_int_to_var_int', template: '{a} = {b}', scmParams: [{ name: 'a', type: 'var' }, { name: 'b', type: 'var' }] },
   { id: 0x009A, hex: '009A', name: 'create_actor', template: '{out} = create_actor_pedtype {pedtype} model {model} at {x} {y} {z}', scmParams: [{ name: 'pedtype', type: 'int' }, { name: 'model', type: 'model' }, { name: 'x', type: 'float' }, { name: 'y', type: 'float' }, { name: 'z', type: 'float' }, { name: 'out', type: 'var' }] },
@@ -505,17 +531,37 @@ export const OPCODES: OpcodeDef[] = [
   { id: 0x0519, hex: '0519', name: 'freeze_car', template: 'freeze_car {car} position {flag}', scmParams: [{ name: 'car', type: 'var' }, { name: 'flag', type: 'int' }] },
   { id: 0x056D, hex: '056D', name: 'actor_defined', template: 'actor {actor} defined', scmParams: [{ name: 'actor', type: 'var' }] },
   { id: 0x056E, hex: '056E', name: 'car_defined', template: 'car {car} defined', scmParams: [{ name: 'car', type: 'var' }] },
+  { id: 0x04ED, hex: '04ED', name: 'request_animation', template: 'request_animation {ifp}', scmParams: [{ name: 'ifp', type: 'shortstr' }] },
+  { id: 0x04EE, hex: '04EE', name: 'has_animation_loaded', template: 'has_animation_loaded {ifp}', scmParams: [{ name: 'ifp', type: 'shortstr' }] },
+  { id: 0x04EF, hex: '04EF', name: 'remove_animation', template: 'remove_animation {ifp}', scmParams: [{ name: 'ifp', type: 'shortstr' }] },
   { id: 0x059A, hex: '059A', name: 'return_false', template: 'return_false', scmParams: [] },
+  { id: 0x05A9, hex: '05A9', name: 'set_var_text_label', template: '{dest} = {src}', scmParams: [{ name: 'dest', type: 'var' }, { name: 'src', type: 'shortstr' }] },
+  { id: 0x05AA, hex: '05AA', name: 'set_lvar_text_label', template: '{dest} = {src}', scmParams: [{ name: 'dest', type: 'var' }, { name: 'src', type: 'shortstr' }] },
+  { id: 0x0605, hex: '0605', name: 'task_play_anim', template: 'task_play_anim {actor} {anim} {ifp} framedelta {fd} loop {lp} lockX {lx} lockY {ly} lockF {lf} time {ms}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }, { name: 'ifp', type: 'shortstr' }, { name: 'fd', type: 'float' }, { name: 'lp', type: 'int' }, { name: 'lx', type: 'int' }, { name: 'ly', type: 'int' }, { name: 'lf', type: 'int' }, { name: 'ms', type: 'int' }] },
+  { id: 0x0611, hex: '0611', name: 'is_char_playing_anim', template: 'is_char_playing_anim {actor} {anim}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }] },
+  { id: 0x0612, hex: '0612', name: 'set_char_anim_playing_flag', template: 'set_char_anim_playing_flag {actor} {anim} {flag}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }, { name: 'flag', type: 'int' }] },
+  { id: 0x0613, hex: '0613', name: 'get_char_anim_current_time', template: '{out} = get_char_anim_current_time {actor} {anim}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }, { name: 'out', type: 'var' }] },
+  { id: 0x0614, hex: '0614', name: 'set_char_anim_current_time', template: 'set_char_anim_current_time {actor} {anim} {time}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }, { name: 'time', type: 'float' }] },
+  { id: 0x0615, hex: '0615', name: 'open_sequence_task', template: '{out} = open_sequence_task', scmParams: [{ name: 'out', type: 'var' }] },
+  { id: 0x0616, hex: '0616', name: 'close_sequence_task', template: 'close_sequence_task {seq}', scmParams: [{ name: 'seq', type: 'var' }] },
+  { id: 0x0618, hex: '0618', name: 'perform_sequence_task', template: 'perform_sequence_task {actor} {seq}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'seq', type: 'var' }] },
   { id: 0x0687, hex: '0687', name: 'clear_actor_tasks', template: 'clear_actor {actor} tasks', scmParams: [{ name: 'actor', type: 'var' }] },
+  { id: 0x06D1, hex: '06D1', name: 'set_var_text_label16', template: '{dest} = {src}', scmParams: [{ name: 'dest', type: 'var' }, { name: 'src', type: 'shortstr' }] },
+  { id: 0x06D2, hex: '06D2', name: 'set_lvar_text_label16', template: '{dest} = {src}', scmParams: [{ name: 'dest', type: 'var' }, { name: 'src', type: 'shortstr' }] },
+  { id: 0x0792, hex: '0792', name: 'clear_char_tasks_immediately', template: 'clear_char_tasks_immediately {actor}', scmParams: [{ name: 'actor', type: 'var' }] },
   { id: 0x0812, hex: '0812', name: 'perform_animation', template: 'AS_actor {actor} perform_animation {anim} IFP {ifp} framedelta {fd} loop {lp} lockX {lx} lockY {ly} lockF {lf} time {ms}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }, { name: 'ifp', type: 'shortstr' }, { name: 'fd', type: 'float' }, { name: 'lp', type: 'int' }, { name: 'lx', type: 'int' }, { name: 'ly', type: 'int' }, { name: 'lf', type: 'int' }, { name: 'ms', type: 'int' }] },
+  { id: 0x088A, hex: '088A', name: 'task_play_anim_with_flags', template: 'task_play_anim_with_flags {actor} {anim} {ifp} framedelta {fd} loop {lp} lockX {lx} lockY {ly} lockF {lf} time {ms} disable_force {df} disable_lock_z {dz}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'anim', type: 'shortstr' }, { name: 'ifp', type: 'shortstr' }, { name: 'fd', type: 'float' }, { name: 'lp', type: 'int' }, { name: 'lx', type: 'int' }, { name: 'ly', type: 'int' }, { name: 'lf', type: 'int' }, { name: 'ms', type: 'int' }, { name: 'df', type: 'int' }, { name: 'dz', type: 'int' }] },
   { id: 0x09E9, hex: '09E9', name: 'give_car_nitro', template: 'give_car {car} nitro {count}', scmParams: [{ name: 'car', type: 'var' }, { name: 'count', type: 'int' }] },
   { id: 0x0A30, hex: '0A30', name: 'repair_car', template: 'repair_car {car}', scmParams: [{ name: 'car', type: 'var' }] },
+  { id: 0x0A51, hex: '0A51', name: 'is_widget_pressed', template: 'is_widget_pressed {id}', scmParams: [{ name: 'id', type: 'int' }] },
+  { id: 0x0A52, hex: '0A52', name: 'is_widget_released', template: 'is_widget_released {id}', scmParams: [{ name: 'id', type: 'int' }] },
   // CLEO 4 / CLEO Android Extensions
   { id: 0x008C, hex: '008C', name: 'cset_var_int_to_var_float', template: '{out} = float_to_int {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
   { id: 0x008D, hex: '008D', name: 'cset_var_float_to_var_int', template: '{out} = int_to_float {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
   { id: 0x0092, hex: '0092', name: 'cset_lvar_float_to_lvar_int', template: '{out} = lvar_int_to_float {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
   { id: 0x0093, hex: '0093', name: 'cset_lvar_int_to_lvar_float', template: '{out} = lvar_float_to_int {val}', scmParams: [{ name: 'out', type: 'var' }, { name: 'val', type: 'var' }] },
   { id: 0x00BE, hex: '00BE', name: 'text_clear_all', template: 'text_clear_all', scmParams: [] },
+  { id: 0x00E1, hex: '00E1', name: 'is_button_pressed', template: 'is_button_pressed {pad} {btn}', scmParams: [{ name: 'pad', type: 'int' }, { name: 'btn', type: 'int' }] },
   { id: 0x01B9, hex: '01B9', name: 'set_actor_armed_weapon', template: 'set_actor {actor} armed_weapon_to {weapon}', scmParams: [{ name: 'actor', type: 'var' }, { name: 'weapon', type: 'int' }] },
   { id: 0x02E0, hex: '02E0', name: 'actor_firing_weapon', template: 'actor {actor} firing_weapon', scmParams: [{ name: 'actor', type: 'var' }] },
   { id: 0x0395, hex: '0395', name: 'clear_area', template: 'clear_area {x} {y} {z} radius {r} clear_particles {p}', scmParams: [{ name: 'x', type: 'float' }, { name: 'y', type: 'float' }, { name: 'z', type: 'float' }, { name: 'r', type: 'float' }, { name: 'p', type: 'int' }] },
@@ -567,10 +613,7 @@ export const OPCODES: OpcodeDef[] = [
   { id: 0x0B14, hex: '0B14', name: 'mod', template: '{out} = {a} MOD {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
   { id: 0x0B15, hex: '0B15', name: 'bit_shr', template: '{out} = {a} SHR {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
   { id: 0x0B16, hex: '0B16', name: 'bit_shl', template: '{out} = {a} SHL {b}', scmParams: [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }, { name: 'out', type: 'var' }] },
-  // CLEO Android Touch & Widget Opcodes
-  { id: 0x0E00, hex: '0E00', name: 'touch_point_get', template: 'touch_point {id} pressed', scmParams: [{ name: 'id', type: 'int' }] },
-  { id: 0x0E01, hex: '0E01', name: 'widget_pressed', template: 'widget {id} pressed', scmParams: [{ name: 'id', type: 'int' }] },
-  { id: 0x0E02, hex: '0E02', name: 'widget_released', template: 'widget {id} released', scmParams: [{ name: 'id', type: 'int' }] },
+  { id: 0x0DE0, hex: '0DE0', name: 'get_touch_point_state', template: '{out} = get_touch_point_state {point} mintime {ms}', scmParams: [{ name: 'point', type: 'int' }, { name: 'ms', type: 'int' }, { name: 'out', type: 'var' }] },
 ];
 
 const OPCODE_BY_ID = new Map<number, OpcodeDef>();
@@ -578,11 +621,17 @@ for (const op of OPCODES) {
   OPCODE_BY_ID.set(op.id, op);
 }
 
-// Dynamic GitHub Sanny Builder Library Registry
+// Built-in Full Sanny Builder Library Layer (3,100+ commands) + Optional GitHub Override Layer
+const BUILTIN_OPCODE_BY_ID = new Map<number, OpcodeDef>();
+const BUILTIN_MNEMONIC_TO_OPCODE = new Map<string, number>();
+const BUILTIN_DOT_MAP = new Map<string, OpcodeDef[]>();
+const BUILTIN_ENUMS = new Map<string, number>();
+
 const EXTERNAL_OPCODE_BY_ID = new Map<number, OpcodeDef>();
 const EXTERNAL_MNEMONIC_TO_OPCODE = new Map<string, number>();
 const EXTERNAL_DOT_MAP = new Map<string, OpcodeDef[]>();
 const EXTERNAL_ENUMS = new Map<string, number>();
+
 let EXTERNAL_META: { synced: boolean; source: string; commandCount: number; dotCount: number; syncedAt: number } = {
   synced: false,
   source: 'Integrado',
@@ -591,38 +640,37 @@ let EXTERNAL_META: { synced: boolean; source: string; commandCount: number; dotC
   syncedAt: 0,
 };
 
+function computeTotalUniqueCommands(): number {
+  const s = new Set<number>(OPCODE_BY_ID.keys());
+  for (const id of BUILTIN_OPCODE_BY_ID.keys()) s.add(id);
+  for (const id of EXTERNAL_OPCODE_BY_ID.keys()) s.add(id);
+  return s.size;
+}
+
 function resolveOpcodeDef(id: number): OpcodeDef | undefined {
-  return OPCODE_BY_ID.get(id) ?? EXTERNAL_OPCODE_BY_ID.get(id);
+  return OPCODE_BY_ID.get(id) ?? EXTERNAL_OPCODE_BY_ID.get(id) ?? BUILTIN_OPCODE_BY_ID.get(id);
 }
 
-export function clearExternalCatalog() {
-  EXTERNAL_OPCODE_BY_ID.clear();
-  EXTERNAL_MNEMONIC_TO_OPCODE.clear();
-  EXTERNAL_DOT_MAP.clear();
-  EXTERNAL_ENUMS.clear();
-  EXTERNAL_META = {
-    synced: false,
-    source: 'Integrado',
-    commandCount: OPCODES.length,
-    dotCount: 22,
-    syncedAt: 0,
-  };
-}
-
-export function loadExternalCatalog(payload: SblCatalogPayload): { commandCount: number; dotCount: number; enumCount: number } {
-  EXTERNAL_OPCODE_BY_ID.clear();
-  EXTERNAL_MNEMONIC_TO_OPCODE.clear();
-  EXTERNAL_DOT_MAP.clear();
-  EXTERNAL_ENUMS.clear();
+function ingestCatalogIntoMaps(
+  payload: SblCatalogPayload,
+  opcodeMap: Map<number, OpcodeDef>,
+  mnemonicMap: Map<string, number>,
+  dotMap: Map<string, OpcodeDef[]>,
+  enumMap: Map<string, number>
+): { dotCount: number; enumCount: number } {
+  opcodeMap.clear();
+  mnemonicMap.clear();
+  dotMap.clear();
+  enumMap.clear();
 
   let dotCount = 0;
   let enumCount = 0;
 
   const pushDot = (key: string, def: OpcodeDef) => {
-    const arr = EXTERNAL_DOT_MAP.get(key) || [];
+    const arr = dotMap.get(key) || [];
     if (!arr.some((d) => d.id === def.id)) {
       arr.push(def);
-      EXTERNAL_DOT_MAP.set(key, arr);
+      dotMap.set(key, arr);
       dotCount++;
     }
   };
@@ -674,11 +722,11 @@ export function loadExternalCatalog(payload: SblCatalogPayload): { commandCount:
         isConstructor: Boolean(cmd.isConstructor),
       };
 
-      if (!EXTERNAL_OPCODE_BY_ID.has(baseId)) {
-        EXTERNAL_OPCODE_BY_ID.set(baseId, def);
+      if (!opcodeMap.has(baseId)) {
+        opcodeMap.set(baseId, def);
       }
-      if (!EXTERNAL_MNEMONIC_TO_OPCODE.has(lowerName)) {
-        EXTERNAL_MNEMONIC_TO_OPCODE.set(lowerName, baseId);
+      if (!mnemonicMap.has(lowerName)) {
+        mnemonicMap.set(lowerName, baseId);
       }
 
       if (cmd.cls && cmd.member) {
@@ -696,14 +744,62 @@ export function loadExternalCatalog(payload: SblCatalogPayload): { commandCount:
       if (!entries || typeof entries !== 'object') continue;
       for (const [memberName, val] of Object.entries(entries)) {
         if (typeof val === 'number') {
-          EXTERNAL_ENUMS.set(`${enumName.toUpperCase()}.${memberName.toUpperCase()}`, val);
+          enumMap.set(`${enumName.toUpperCase()}.${memberName.toUpperCase()}`, val);
           enumCount++;
         }
       }
     }
   }
 
-  const totalUnique = new Set([...OPCODE_BY_ID.keys(), ...EXTERNAL_OPCODE_BY_ID.keys()]).size;
+  return { dotCount, enumCount };
+}
+
+export function loadBuiltinCatalog(payload: SblCatalogPayload): { commandCount: number; dotCount: number; enumCount: number } {
+  const { dotCount, enumCount } = ingestCatalogIntoMaps(
+    payload,
+    BUILTIN_OPCODE_BY_ID,
+    BUILTIN_MNEMONIC_TO_OPCODE,
+    BUILTIN_DOT_MAP,
+    BUILTIN_ENUMS
+  );
+  const totalUnique = computeTotalUniqueCommands();
+  if (!EXTERNAL_META.synced) {
+    EXTERNAL_META = {
+      synced: false,
+      source: payload?.source || 'Integrado',
+      commandCount: totalUnique,
+      dotCount,
+      syncedAt: 0,
+    };
+  } else {
+    EXTERNAL_META.commandCount = totalUnique;
+  }
+  return { commandCount: totalUnique, dotCount, enumCount };
+}
+
+export function clearExternalCatalog() {
+  EXTERNAL_OPCODE_BY_ID.clear();
+  EXTERNAL_MNEMONIC_TO_OPCODE.clear();
+  EXTERNAL_DOT_MAP.clear();
+  EXTERNAL_ENUMS.clear();
+  EXTERNAL_META = {
+    synced: false,
+    source: 'Integrado',
+    commandCount: computeTotalUniqueCommands(),
+    dotCount: BUILTIN_DOT_MAP.size || 22,
+    syncedAt: 0,
+  };
+}
+
+export function loadExternalCatalog(payload: SblCatalogPayload): { commandCount: number; dotCount: number; enumCount: number } {
+  const { dotCount, enumCount } = ingestCatalogIntoMaps(
+    payload,
+    EXTERNAL_OPCODE_BY_ID,
+    EXTERNAL_MNEMONIC_TO_OPCODE,
+    EXTERNAL_DOT_MAP,
+    EXTERNAL_ENUMS
+  );
+  const totalUnique = computeTotalUniqueCommands();
   EXTERNAL_META = {
     synced: EXTERNAL_OPCODE_BY_ID.size > 0,
     source: payload?.source || 'Sanny Builder Library (GitHub)',
@@ -711,16 +807,21 @@ export function loadExternalCatalog(payload: SblCatalogPayload): { commandCount:
     dotCount,
     syncedAt: payload?.syncedAt || Date.now(),
   };
-
   return { commandCount: totalUnique, dotCount, enumCount };
 }
 
 export function getCatalogStats() {
-  return { ...EXTERNAL_META };
+  return { ...EXTERNAL_META, commandCount: computeTotalUniqueCommands() };
 }
 
 export function getCatalogKeywords(): string[] {
   const words = new Set<string>();
+  for (const op of BUILTIN_OPCODE_BY_ID.values()) {
+    words.add(op.name);
+    if (op.cls && op.member) {
+      words.add(`${op.cls.toLowerCase()}.${op.member.toLowerCase()}`);
+    }
+  }
   for (const op of EXTERNAL_OPCODE_BY_ID.values()) {
     words.add(op.name);
     if (op.cls && op.member) {
@@ -814,8 +915,39 @@ function stripLinesWithComments(lines: string[]): string[] {
   return outLines;
 }
 
+function stripOuterParens(expr: string): string {
+  let s = expr.trim();
+  while (s.startsWith('(') && s.endsWith(')')) {
+    let depth = 0;
+    let inSingle = false;
+    let inDouble = false;
+    let wrapsWhole = true;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "'" && !inDouble) inSingle = !inSingle;
+      else if (ch === '"' && !inSingle) inDouble = !inDouble;
+      else if (!inSingle && !inDouble) {
+        if (ch === '(') depth++;
+        else if (ch === ')') {
+          depth--;
+          if (depth === 0 && i < s.length - 1) {
+            wrapsWhole = false;
+            break;
+          }
+        }
+      }
+    }
+    if (wrapsWhole && depth === 0) {
+      s = s.slice(1, -1).trim();
+    } else {
+      break;
+    }
+  }
+  return s;
+}
+
 function splitCompoundConditions(expr: string): { mode: 'and' | 'or'; parts: string[] } | null {
-  const trimmed = expr.trim();
+  const trimmed = stripOuterParens(expr);
   const parts: string[] = [];
   let mode: 'and' | 'or' | null = null;
   let cur = '';
@@ -846,7 +978,7 @@ function splitCompoundConditions(expr: string): { mode: 'and' | 'or'; parts: str
           const foundMode = m[1].toLowerCase() as 'and' | 'or';
           if (mode === null || mode === foundMode) {
             mode = foundMode;
-            if (cur.trim()) parts.push(cur.trim());
+            if (cur.trim()) parts.push(stripOuterParens(cur.trim()));
             cur = '';
             i += m[0].length - 1;
             continue;
@@ -856,7 +988,7 @@ function splitCompoundConditions(expr: string): { mode: 'and' | 'or'; parts: str
     }
     cur += ch;
   }
-  if (cur.trim()) parts.push(cur.trim());
+  if (cur.trim()) parts.push(stripOuterParens(cur.trim()));
   if (mode && parts.length > 1) {
     return { mode, parts };
   }
@@ -868,7 +1000,7 @@ function replaceConstantsOutsideStrings(
   consts: Map<string, string>,
   extraConsts?: Map<string, string>
 ): string {
-  if (consts.size === 0 && (!extraConsts || extraConsts.size === 0) && EXTERNAL_ENUMS.size === 0) return line;
+  if (consts.size === 0 && (!extraConsts || extraConsts.size === 0) && EXTERNAL_ENUMS.size === 0 && BUILTIN_ENUMS.size === 0) return line;
   let out = '';
   let i = 0;
   let inSingle = false;
@@ -899,7 +1031,7 @@ function replaceConstantsOutsideStrings(
         while (k < line.length && /[A-Za-z0-9_]/.test(line[k])) k++;
         const member = line.slice(j + 1, k);
         const enumKey = `${word.toUpperCase()}.${member.toUpperCase()}`;
-        const enumVal = EXTERNAL_ENUMS.get(enumKey);
+        const enumVal = EXTERNAL_ENUMS.get(enumKey) ?? BUILTIN_ENUMS.get(enumKey);
         if (enumVal !== undefined) {
           out += String(enumVal);
           i = k;
@@ -953,7 +1085,7 @@ function normalizeDotSyntax(line: string): string {
           return `${lhs} = car ${args[0] || ''} speed`;
       }
     }
-    const candidates = EXTERNAL_DOT_MAP.get(key);
+    const candidates = EXTERNAL_DOT_MAP.get(key) ?? BUILTIN_DOT_MAP.get(key);
     if (candidates && candidates.length > 0) {
       const match =
         candidates.find((d) => (d.outputCount || 0) === lhsList.length && (d.vararg || (d.inputCount || 0) === args.length)) ||
@@ -1009,7 +1141,7 @@ function normalizeDotSyntax(line: string): string {
       case 'game.texthighpriority':
         return `${neg}show_text_highpriority ${args[0] || ''} time ${args[1] || '2000'}`;
     }
-    const candidates = EXTERNAL_DOT_MAP.get(key);
+    const candidates = EXTERNAL_DOT_MAP.get(key) ?? BUILTIN_DOT_MAP.get(key);
     if (candidates && candidates.length > 0) {
       const match =
         candidates.find((d) => !d.vararg && d.scmParams.length === args.length) ||
@@ -1040,7 +1172,9 @@ function normalizeDotSyntax(line: string): string {
     if (op === '=') {
       const setterCandidates =
         EXTERNAL_DOT_MAP.get(`${clsLow}.set${propLow}`) ||
-        EXTERNAL_DOT_MAP.get(`${clsLow}.${propLow}`);
+        EXTERNAL_DOT_MAP.get(`${clsLow}.${propLow}`) ||
+        BUILTIN_DOT_MAP.get(`${clsLow}.set${propLow}`) ||
+        BUILTIN_DOT_MAP.get(`${clsLow}.${propLow}`);
       if (setterCandidates && setterCandidates.length > 0) {
         const targetArgs = splitCallArgs(target);
         const allArgs = [...targetArgs, val.trim()];
@@ -1584,13 +1718,13 @@ function preprocessAndExpandBlocks(
       }
     }
 
-    // Single-line `if <cond> then` (including inline `and` / `or` compound conditions)
+    // Single-line `if <cond> then` (including inline `and` / `or` compound conditions and outer parens)
     const inlineIfThen = /^if\s+(.+?)\s+then$/i.exec(substituted);
     if (inlineIfThen) {
       const id = nextId();
       const elseLabel = `__IF_${id}_ELSE`;
       const endLabel = `__IF_${id}_END`;
-      const condBody = inlineIfThen[1].trim();
+      const condBody = stripOuterParens(inlineIfThen[1].trim());
       const compound = splitCompoundConditions(condBody);
       if (compound) {
         const modeVal =
@@ -1599,7 +1733,7 @@ function preprocessAndExpandBlocks(
             : Math.min(7, compound.parts.length - 1);
         emit(lineNum, `00D6: if ${modeVal}`);
         for (const part of compound.parts) {
-          emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(part)));
+          emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(stripOuterParens(part))));
         }
       } else {
         emit(lineNum, `00D6: if 0`);
@@ -1662,13 +1796,13 @@ function preprocessAndExpandBlocks(
       continue;
     }
 
-    // `while <cond>` (supports inline `and` / `or` compound conditions)
+    // `while <cond>` (supports inline `and` / `or` compound conditions and outer parens)
     const whileMatch = /^while\s+(.+)$/i.exec(substituted);
     if (whileMatch) {
       const id = nextId();
       const startLabel = `__WHILE_${id}_START`;
       const endLabel = `__WHILE_${id}_END`;
-      const condExpr = whileMatch[1].trim();
+      const condExpr = stripOuterParens(whileMatch[1].trim());
       emit(lineNum, `:${startLabel}`);
       if (!/^(true|1)$/i.test(condExpr)) {
         const compound = splitCompoundConditions(condExpr);
@@ -1679,7 +1813,7 @@ function preprocessAndExpandBlocks(
               : Math.min(7, compound.parts.length - 1);
           emit(lineNum, `00D6: if ${modeVal}`);
           for (const part of compound.parts) {
-            emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(part)));
+            emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(stripOuterParens(part))));
           }
         } else {
           emit(lineNum, `00D6: if 0`);
@@ -1702,7 +1836,7 @@ function preprocessAndExpandBlocks(
       continue;
     }
 
-    // `until <cond>` (supports inline `and` / `or` compound conditions)
+    // `until <cond>` (supports inline `and` / `or` compound conditions and outer parens)
     const untilMatch = /^until\s+(.+)$/i.exec(substituted);
     if (untilMatch) {
       const top = blockStack[blockStack.length - 1];
@@ -1711,7 +1845,7 @@ function preprocessAndExpandBlocks(
         continue;
       }
       blockStack.pop();
-      const condExpr = untilMatch[1].trim();
+      const condExpr = stripOuterParens(untilMatch[1].trim());
       emit(lineNum, `:${top.contLabel}`);
       if (!/^(false|0)$/i.test(condExpr)) {
         const compound = splitCompoundConditions(condExpr);
@@ -1722,7 +1856,7 @@ function preprocessAndExpandBlocks(
               : Math.min(7, compound.parts.length - 1);
           emit(lineNum, `00D6: if ${modeVal}`);
           for (const part of compound.parts) {
-            emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(part)));
+            emit(lineNum, rewriteUserFnCall(normalizeDotSyntax(stripOuterParens(part))));
           }
         } else {
           emit(lineNum, `00D6: if 0`);
@@ -2031,7 +2165,25 @@ const MNEMONIC_TO_OPCODE: Record<string, number> = {
   enable_text_draw: 0x03f0,
   use_text_commands: 0x03f0,
   as_actor: 0x0812,
-  task_play_anim: 0x0812,
+  task_play_anim_non_interruptable: 0x0812,
+  perform_animation: 0x0812,
+  task_play_anim: 0x0605,
+  task_play_anim_with_flags: 0x088a,
+  request_animation: 0x04ed,
+  has_animation_loaded: 0x04ee,
+  remove_animation: 0x04ef,
+  is_char_playing_anim: 0x0611,
+  set_char_anim_playing_flag: 0x0612,
+  get_char_anim_current_time: 0x0613,
+  set_char_anim_current_time: 0x0614,
+  open_sequence_task: 0x0615,
+  close_sequence_task: 0x0616,
+  perform_sequence_task: 0x0618,
+  clear_char_tasks_immediately: 0x0792,
+  is_widget_pressed: 0x0a51,
+  is_widget_released: 0x0a52,
+  is_button_pressed: 0x00e1,
+  get_touch_point_state: 0x0de0,
   call_function: 0x0aa5,
   put_actor_in_car: 0x036a,
   warp_char_into_car: 0x036a,
@@ -2048,13 +2200,40 @@ const MNEMONIC_TO_OPCODE: Record<string, number> = {
 };
 
 function resolveHighLevelSannyStatement(
-  work: string,
+  rawWork: string,
   varTypes: Map<string, 'int' | 'float' | 'str'>
 ): { opcodeId: number; body: string; negated?: boolean } | undefined {
+  let work = stripOuterParens(rawWork);
   const lower = work.toLowerCase();
 
+  // 0. String variable assignments: `s$MSG = 'HI'` / `0@s = 'HI'` / `v$MSG = "HELLO"` / `0@v = "HELLO"`
+  const strAssign = /^([sSvV]\$[A-Za-z0-9_]+|\d+@[sSvV])\s*=(?!=)\s*(.+)$/.exec(work);
+  if (strAssign) {
+    const lhs = strAssign[1];
+    const isLong = lhs.startsWith('v') || lhs.startsWith('V') || lhs.endsWith('v') || lhs.endsWith('V');
+    const isLocal = /^\d+@/.test(lhs);
+    if (isLong) return { opcodeId: isLocal ? 0x06d2 : 0x06d1, body: work };
+    return { opcodeId: isLocal ? 0x05aa : 0x05a9, body: work };
+  }
+
+  // 0b. Multi-output space-separated Sanny commands: `$X, $Y, $Z = get_char_coordinates $PLAYER_ACTOR`
+  const varPattern = '(?:[svSV]?\\$[A-Za-z0-9_]+|\\d+@[svSV]?)';
+  const multiAssign = new RegExp(`^(${varPattern}(?:\\s*,\\s*${varPattern})+)\\s*=(?!=)\\s*(.+)$`).exec(work);
+  if (multiAssign) {
+    const lhsList = splitCallArgs(multiAssign[1]);
+    const rhs = multiAssign[2].trim();
+    const rhsFirstWord = rhs.toLowerCase().split(/\s+/)[0];
+    const mappedMulti =
+      MNEMONIC_TO_OPCODE[rhsFirstWord] ??
+      EXTERNAL_MNEMONIC_TO_OPCODE.get(rhsFirstWord) ??
+      BUILTIN_MNEMONIC_TO_OPCODE.get(rhsFirstWord);
+    if (mappedMulti !== undefined) {
+      return { opcodeId: mappedMulti, body: `${rhs} ${lhsList.join(' ')}` };
+    }
+  }
+
   // 1. Assignments: `$VAR = ...` or `0@ = ...`
-  const assignMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*=\s*(.+)$/.exec(work);
+  const assignMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*=(?!=)\s*(.+)$/.exec(work);
   if (assignMatch) {
     const lhs = assignMatch[1];
     const rhs = assignMatch[2].trim();
@@ -2080,19 +2259,39 @@ function resolveHighLevelSannyStatement(
     if (/^var\s+.+\s+offset$/i.test(rhs)) return { opcodeId: 0x0ac7, body: work };
     if (rhsLower.startsWith('cleo_shared_var ')) return { opcodeId: 0x0ab4, body: work };
 
-    // Binary arithmetic: `0@ = $A + $B` / `1 + 2`
-    if (/^[^\s]+\s+\+\s+[^\s]+$/.test(rhs)) return { opcodeId: 0x0a8e, body: work };
-    if (/^[^\s]+\s+-\s+[^\s]+$/.test(rhs)) return { opcodeId: 0x0a8f, body: work };
-    if (/^[^\s]+\s+\*\s+[^\s]+$/.test(rhs)) return { opcodeId: 0x0a90, body: work };
-    if (/^[^\s]+\s+\/\s+[^\s]+$/.test(rhs)) return { opcodeId: 0x0a91, body: work };
+    // Self-updating float/int arithmetic (`0@ = 0@ + 1.5` -> reuse `+=` / `-=` / `*=` / `/=`)
+    const binMatch = /^([^\s]+)\s+(\+|-|\*|\/)\s+([^\s]+)$/.exec(rhs);
+    if (binMatch) {
+      const [, arg1, binOp, arg2] = binMatch;
+      const involvesFloat =
+        declaredType === 'float' || arg1.includes('.') || arg2.includes('.');
+      if (arg1.toUpperCase() === lhs.toUpperCase() && involvesFloat) {
+        const rewritten = `${lhs} ${binOp}= ${arg2}`;
+        return resolveHighLevelSannyStatement(rewritten, varTypes);
+      }
+      if (binOp === '+') return { opcodeId: 0x0a8e, body: work };
+      if (binOp === '-') return { opcodeId: 0x0a8f, body: work };
+      if (binOp === '*') return { opcodeId: 0x0a90, body: work };
+      if (binOp === '/') return { opcodeId: 0x0a91, body: work };
+    }
     if (/^[^\s]+\s+AND\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b10, body: work };
     if (/^[^\s]+\s+OR\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b11, body: work };
     if (/^[^\s]+\s+XOR\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b12, body: work };
+    if (/^[^\s]+\s+MOD\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b14, body: work };
+    if (/^[^\s]+\s+SHR\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b15, body: work };
+    if (/^[^\s]+\s+SHL\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b16, body: work };
 
     // Var-to-var copy: `$A = $B` / `0@ = 1@`
     const rhsVarMatch = /^(\$[a-zA-Z0-9_]+|\d+@)$/.exec(rhs);
     if (rhsVarMatch) {
       const rhsLocal = rhs.endsWith('@');
+      const isFlt = declaredType === 'float' || varTypes.get(rhs.toUpperCase()) === 'float';
+      if (isFlt) {
+        if (!isLocal && !rhsLocal) return { opcodeId: 0x0086, body: work };
+        if (isLocal && rhsLocal) return { opcodeId: 0x0087, body: work };
+        if (!isLocal && rhsLocal) return { opcodeId: 0x0088, body: work };
+        return { opcodeId: 0x0089, body: work };
+      }
       if (!isLocal && !rhsLocal) return { opcodeId: 0x0084, body: work };
       if (isLocal && rhsLocal) return { opcodeId: 0x0085, body: work };
       if (!isLocal && rhsLocal) return { opcodeId: 0x008a, body: work };
@@ -2102,7 +2301,7 @@ function resolveHighLevelSannyStatement(
     if (/^-?\d+\.\d+$/.test(rhs) || declaredType === 'float') {
       return { opcodeId: isLocal ? 0x0007 : 0x0005, body: work };
     }
-    if (/^-?(?:0x[0-9a-fA-F]+|\d+)$/.test(rhs)) {
+    if (/^-?(?:0x[0-9a-fA-F]+|\d+|true|false)$/i.test(rhs)) {
       return { opcodeId: isLocal ? 0x0006 : 0x0004, body: work };
     }
   }
@@ -2119,22 +2318,32 @@ function resolveHighLevelSannyStatement(
     const rhsIsVar = valStr.startsWith('$') || valStr.endsWith('@');
     if (rhsIsVar) {
       const rhsLocal = valStr.endsWith('@');
+      const isFloat =
+        varTypes.get(lhs.toUpperCase()) === 'float' ||
+        varTypes.get(valStr.toUpperCase()) === 'float';
       if (op === '+=') {
-        if (!isLocal && !rhsLocal) return { opcodeId: 0x0058, body: work };
-        if (isLocal && rhsLocal) return { opcodeId: 0x005a, body: work };
-        return { opcodeId: isLocal ? 0x005f : 0x005e, body: work };
+        if (!isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x0059 : 0x0058, body: work };
+        if (isLocal && rhsLocal) return { opcodeId: isFloat ? 0x005b : 0x005a, body: work };
+        if (isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x005d : 0x005c, body: work };
+        return { opcodeId: isFloat ? 0x005f : 0x005e, body: work };
       }
       if (op === '-=') {
-        if (!isLocal && !rhsLocal) return { opcodeId: 0x0060, body: work };
-        if (isLocal && rhsLocal) return { opcodeId: 0x0062, body: work };
+        if (!isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x0061 : 0x0060, body: work };
+        if (isLocal && rhsLocal) return { opcodeId: isFloat ? 0x0063 : 0x0062, body: work };
+        if (isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x0065 : 0x0064, body: work };
+        return { opcodeId: isFloat ? 0x0067 : 0x0066, body: work };
       }
       if (op === '*=') {
-        if (!isLocal && !rhsLocal) return { opcodeId: 0x0068, body: work };
-        if (isLocal && rhsLocal) return { opcodeId: 0x006a, body: work };
+        if (!isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x0069 : 0x0068, body: work };
+        if (isLocal && rhsLocal) return { opcodeId: isFloat ? 0x006b : 0x006a, body: work };
+        if (!isLocal && rhsLocal) return { opcodeId: isFloat ? 0x006d : 0x006c, body: work };
+        return { opcodeId: isFloat ? 0x006f : 0x006e, body: work };
       }
       if (op === '/=') {
-        if (!isLocal && !rhsLocal) return { opcodeId: 0x0070, body: work };
-        if (isLocal && rhsLocal) return { opcodeId: 0x0072, body: work };
+        if (!isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x0071 : 0x0070, body: work };
+        if (isLocal && rhsLocal) return { opcodeId: isFloat ? 0x0073 : 0x0072, body: work };
+        if (!isLocal && rhsLocal) return { opcodeId: isFloat ? 0x0075 : 0x0074, body: work };
+        return { opcodeId: isFloat ? 0x0077 : 0x0076, body: work };
       }
     } else {
       const isFloat = valStr.includes('.') || varTypes.get(lhs.toUpperCase()) === 'float';
@@ -2151,39 +2360,46 @@ function resolveHighLevelSannyStatement(
     const [, lhs, op, rhs] = cmpMatch;
     const isLocal = lhs.endsWith('@');
     const rhsIsVar = rhs.startsWith('$') || rhs.endsWith('@');
-    const isFloat = rhs.includes('.') || varTypes.get(lhs.toUpperCase()) === 'float';
-    if (op === '>') {
-      if (rhsIsVar) return { opcodeId: isLocal ? (isFloat ? 0x0025 : 0x001d) : (isFloat ? 0x0024 : 0x001c), body: work };
-      if (isFloat) return { opcodeId: isLocal ? 0x0021 : 0x0020, body: work };
-      return { opcodeId: isLocal ? 0x0019 : 0x0018, body: work };
-    }
-    if (op === '<=') {
-      const norm = `${lhs} > ${rhs}`;
-      if (rhsIsVar) return { opcodeId: isLocal ? (isFloat ? 0x0025 : 0x001d) : (isFloat ? 0x0024 : 0x001c), body: norm, negated: true };
-      if (isFloat) return { opcodeId: isLocal ? 0x0021 : 0x0020, body: norm, negated: true };
-      return { opcodeId: isLocal ? 0x0019 : 0x0018, body: norm, negated: true };
-    }
-    if (op === '>=') {
-      if (rhsIsVar) return { opcodeId: isLocal ? 0x002d : 0x002c, body: work };
-      if (isFloat) return { opcodeId: isLocal ? 0x0031 : 0x0030, body: work };
-      return { opcodeId: isLocal ? 0x0029 : 0x0028, body: work };
-    }
-    if (op === '<') {
-      const norm = `${lhs} >= ${rhs}`;
-      if (rhsIsVar) return { opcodeId: isLocal ? 0x002d : 0x002c, body: norm, negated: true };
-      if (isFloat) return { opcodeId: isLocal ? 0x0031 : 0x0030, body: norm, negated: true };
-      return { opcodeId: isLocal ? 0x0029 : 0x0028, body: norm, negated: true };
-    }
+    const rhsIsLocal = rhs.endsWith('@');
+    const isFloat =
+      rhs.includes('.') ||
+      varTypes.get(lhs.toUpperCase()) === 'float' ||
+      (rhsIsVar && varTypes.get(rhs.toUpperCase()) === 'float');
+
+    const pickGt = (aLoc: boolean, bIsVar: boolean, bLoc: boolean, flt: boolean) => {
+      if (!bIsVar) return aLoc ? (flt ? 0x0021 : 0x0019) : (flt ? 0x0020 : 0x0018);
+      if (!aLoc && !bLoc) return flt ? 0x0024 : 0x001c;
+      if (aLoc && bLoc) return flt ? 0x0025 : 0x001d;
+      if (!aLoc && bLoc) return flt ? 0x0026 : 0x001e;
+      return flt ? 0x0027 : 0x001f;
+    };
+    const pickGe = (aLoc: boolean, bIsVar: boolean, bLoc: boolean, flt: boolean) => {
+      if (!bIsVar) return aLoc ? (flt ? 0x0031 : 0x0029) : (flt ? 0x0030 : 0x0028);
+      if (!aLoc && !bLoc) return flt ? 0x0034 : 0x002c;
+      if (aLoc && bLoc) return flt ? 0x0035 : 0x002d;
+      if (!aLoc && bLoc) return flt ? 0x0036 : 0x002e;
+      return flt ? 0x0037 : 0x002f;
+    };
+    const pickEq = () => {
+      const eqBody = `${lhs} == ${rhs}`;
+      if (!rhsIsVar) return { opcodeId: isLocal ? (isFloat ? 0x0043 : 0x0039) : (isFloat ? 0x0042 : 0x0038), bodyNorm: eqBody };
+      if (!isLocal && !rhsIsLocal) return { opcodeId: isFloat ? 0x0044 : 0x003a, bodyNorm: eqBody };
+      if (isLocal && rhsIsLocal) return { opcodeId: isFloat ? 0x0045 : 0x003b, bodyNorm: eqBody };
+      if (!isLocal && rhsIsLocal) return { opcodeId: isFloat ? 0x0046 : 0x003c, bodyNorm: eqBody };
+      return { opcodeId: isFloat ? 0x0046 : 0x003c, bodyNorm: `${rhs} == ${lhs}` };
+    };
+
+    if (op === '>') return { opcodeId: pickGt(isLocal, rhsIsVar, rhsIsLocal, isFloat), body: work };
+    if (op === '<=') return { opcodeId: pickGt(isLocal, rhsIsVar, rhsIsLocal, isFloat), body: `${lhs} > ${rhs}`, negated: true };
+    if (op === '>=') return { opcodeId: pickGe(isLocal, rhsIsVar, rhsIsLocal, isFloat), body: work };
+    if (op === '<') return { opcodeId: pickGe(isLocal, rhsIsVar, rhsIsLocal, isFloat), body: `${lhs} >= ${rhs}`, negated: true };
     if (op === '==') {
-      if (rhsIsVar) return { opcodeId: isLocal ? (isFloat ? 0x0045 : 0x003b) : (isFloat ? 0x0044 : 0x003a), body: work };
-      if (isFloat) return { opcodeId: isLocal ? 0x0043 : 0x0042, body: work };
-      return { opcodeId: isLocal ? 0x0039 : 0x0038, body: work };
+      const eq = pickEq();
+      return { opcodeId: eq.opcodeId, body: eq.bodyNorm };
     }
     if (op === '!=' || op === '<>') {
-      const norm = `${lhs} == ${rhs}`;
-      if (rhsIsVar) return { opcodeId: isLocal ? (isFloat ? 0x0045 : 0x003b) : (isFloat ? 0x0044 : 0x003a), body: norm, negated: true };
-      if (isFloat) return { opcodeId: isLocal ? 0x0043 : 0x0042, body: norm, negated: true };
-      return { opcodeId: isLocal ? 0x0039 : 0x0038, body: norm, negated: true };
+      const eq = pickEq();
+      return { opcodeId: eq.opcodeId, body: eq.bodyNorm, negated: true };
     }
   }
 
@@ -2209,33 +2425,42 @@ function resolveHighLevelSannyStatement(
   if (/^actor\s+.+\s+driving$/i.test(work)) return { opcodeId: 0x00df, body: work };
   if (/^car\s+.+\s+wrecked$/i.test(work)) return { opcodeId: 0x0119, body: work };
   if (/^car\s+.+\s+drive_to\s+/i.test(work)) return { opcodeId: 0x00a7, body: work };
-  if (/^touch_point\s+.+\s+pressed$/i.test(work)) return { opcodeId: 0x0e00, body: work };
-  if (/^widget\s+.+\s+pressed$/i.test(work)) return { opcodeId: 0x0e01, body: work };
-  if (/^widget\s+.+\s+released$/i.test(work)) return { opcodeId: 0x0e02, body: work };
+  if (/^touch_point\s+.+\s+pressed$/i.test(work)) return { opcodeId: 0x0de0, body: work };
+  if (/^widget\s+.+\s+pressed$/i.test(work)) return { opcodeId: 0x0a51, body: work };
+  if (/^widget\s+.+\s+released$/i.test(work)) return { opcodeId: 0x0a52, body: work };
   if (/^model\s+.+\s+available$/i.test(work) || /^model_available\s+/i.test(work)) {
     return { opcodeId: 0x0248, body: work };
   }
 
-  // 5. First-word mnemonic lookup (built-in + synced GitHub Sanny Builder Library)
+  // 5. First-word mnemonic lookup (built-in core + synced GitHub + bundled Sanny Builder Library)
   const callParen = /^([A-Za-z_][A-Za-z0-9_]*)\((.*)\)$/.exec(work);
   if (callParen) {
     const fnName = callParen[1].toLowerCase();
     const fnArgs = splitCallArgs(callParen[2]).join(' ');
-    const mappedParen = MNEMONIC_TO_OPCODE[fnName] ?? EXTERNAL_MNEMONIC_TO_OPCODE.get(fnName);
+    const mappedParen =
+      MNEMONIC_TO_OPCODE[fnName] ??
+      EXTERNAL_MNEMONIC_TO_OPCODE.get(fnName) ??
+      BUILTIN_MNEMONIC_TO_OPCODE.get(fnName);
     if (mappedParen !== undefined) {
       return { opcodeId: mappedParen, body: `${fnName} ${fnArgs}`.trim() };
     }
   }
 
   const firstWord = lower.split(/\s+/)[0];
-  const mappedId = MNEMONIC_TO_OPCODE[firstWord] ?? EXTERNAL_MNEMONIC_TO_OPCODE.get(firstWord);
+  const mappedId =
+    MNEMONIC_TO_OPCODE[firstWord] ??
+    EXTERNAL_MNEMONIC_TO_OPCODE.get(firstWord) ??
+    BUILTIN_MNEMONIC_TO_OPCODE.get(firstWord);
   if (mappedId !== undefined) {
     return { opcodeId: mappedId, body: work };
   }
 
   if (assignMatch) {
     const rhsWords = assignMatch[2].trim().toLowerCase().split(/\s+/);
-    const rhsMnemonic = EXTERNAL_MNEMONIC_TO_OPCODE.get(rhsWords[0]);
+    const rhsMnemonic =
+      MNEMONIC_TO_OPCODE[rhsWords[0]] ??
+      EXTERNAL_MNEMONIC_TO_OPCODE.get(rhsWords[0]) ??
+      BUILTIN_MNEMONIC_TO_OPCODE.get(rhsWords[0]);
     if (rhsMnemonic !== undefined) {
       return { opcodeId: rhsMnemonic, body: work };
     }
@@ -2353,6 +2578,10 @@ function tokenizeArgs(input: string): { tokens: Token[]; error?: string } {
       tokens.push({ kind: 'int', raw: word, value: parseInt(word, 16) });
     } else if (/^-?\d+$/.test(word)) {
       tokens.push({ kind: 'int', raw: word, value: parseInt(word, 10) });
+    } else if (/^true$/i.test(word)) {
+      tokens.push({ kind: 'int', raw: word, value: 1 });
+    } else if (/^false$/i.test(word)) {
+      tokens.push({ kind: 'int', raw: word, value: 0 });
     } else {
       tokens.push({ kind: 'ident', raw: word, value: word });
     }

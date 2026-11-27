@@ -104,7 +104,7 @@
           <div class="open-files-row">
             <div id="open-tabs-strip" class="open-tabs-strip" role="tablist"></div>
             <button id="btn-editor-new-tab" class="new-tab-btn" type="button" aria-label="Crear nuevo archivo CLEO" title="Nuevo archivo">+</button>
-            <span id="active-format-badge" class="format-badge-pill" title="Formato detectado automáticamente (.csa / .csi)">.CSA</span>
+            <span id="active-format-badge" class="format-badge-pill" title="Empieza en .txt y cambia a .csa o .csi al detectar código o compilar">.TXT</span>
           </div>
 
           <!-- Mode A: Code Editor -->
@@ -172,7 +172,7 @@
             <div class="inspector-summary-card">
               <div class="inspector-top">
                 <div>
-                  <h2 id="inspector-filename" class="inspector-title">nuevo_mod.csa</h2>
+                  <h2 id="inspector-filename" class="inspector-title">nuevo_mod.txt</h2>
                   <p id="inspector-stats" class="inspector-meta">Sin compilar aún</p>
                 </div>
                 <div class="inspector-actions">
@@ -345,7 +345,7 @@
       <div class="sbl-stats-box">
         <div class="sbl-stat-row">
           <span>Estado</span>
-          <strong id="sbl-status-summary">Motor integrado (164 opcodes)</strong>
+          <strong id="sbl-status-summary">Biblioteca integrada (3,102 opcodes)</strong>
         </div>
         <div class="sbl-stat-row">
           <span>Última sincronización</span>
@@ -366,6 +366,7 @@
   <!-- Toast Banner -->
   <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
 
+  <script src="sbl_builtin.js"></script>
   <script src="cleo_engine.js"></script>
   <script src="app.js"></script>
 </body>

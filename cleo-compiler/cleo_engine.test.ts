@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import {
   compileCleoScript,
   disassembleCleoBinary,
   formatBytesSize,
+  loadBuiltinCatalog,
   loadExternalCatalog,
   clearExternalCatalog,
   getCatalogStats,
 } from './cleo_engine.ts';
+
+const require = createRequire(import.meta.url);
+const builtinSbl = require('../app/src/main/assets/ui/sbl_builtin.js');
 
 test('compiles spawn_infernus.csa into valid SCM bytes and disassembles back cleanly', () => {
   const src = `{$CLEO .csa}
@@ -522,6 +527,107 @@ end_custom_thread`;
   assert.match(dis.source, /0AAB: file_exists "cleo\/config\.ini"/);
   assert.match(dis.source, /0AF0: 2@ = (?:read|get)_int_from_ini_file "cleo\/config\.ini" section "Main" key "Speed"/);
   assert.match(dis.source, /0AF1: write_int 10 to_ini_file "cleo\/config\.ini" section "Main" key "Speed"/);
+});
+
+test('loads offline 3,102-command Sanny Builder catalog and resolves built-in Class.Method & Enum.Member without GitHub sync', () => {
+  clearExternalCatalog();
+  const stats = loadBuiltinCatalog(builtinSbl);
+  assert.ok(stats.commandCount >= 3100, `Expected >= 3100 commands, got ${stats.commandCount}`);
+  assert.ok(stats.enumCount >= 100, `Expected >= 100 enums, got ${stats.enumCount}`);
+  assert.equal(getCatalogStats().synced, false);
+  assert.ok(getCatalogStats().commandCount >= 3100);
+
+  const src = `{$CLEO .csi}
+NOP
+thread 'OFFSBL'
+Streaming.RequestModel(#INFERNUS)
+Streaming.LoadAllModelsNow()
+0@ = Char.GetCurrentWeapon($PLAYER_ACTOR)
+if 0@ == WeaponType.Ak47 then
+  wait 50
+end
+end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csi');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csi');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /0247: load_model #INFERNUS/);
+  assert.match(dis.source, /038B: load_requested_models/);
+  assert.match(dis.source, /0470: 0@ = get_current_char_weapon \$PLAYER_ACTOR/);
+  assert.match(dis.source, /0039: 0@ == 30/);
+});
+
+test('compiles gang hand-animation script with true/false literals, 04ED/04EE/0605/0812/0611/0687/04EF, and roundtrips cleanly', () => {
+  loadBuiltinCatalog(builtinSbl);
+  const src = `{$CLEO .csa}
+NOP
+thread 'GANGANI'
+04ED: request_animation "GANGS"
+while not 04EE: has_animation_loaded "GANGS"
+  wait 0
+end
+0605: task_play_anim $PLAYER_ACTOR "PRTIAL_GNGTLKA" "GANGS" 4.0 false false false false -1
+0812: AS_actor $PLAYER_ACTOR perform_animation "HANDSUP" IFP "PED" framedelta 4.0 loopA true lockX false lockY false lockF false time -1
+wait 1500
+if 0611: is_char_playing_anim $PLAYER_ACTOR "PRTIAL_GNGTLKA" then
+  0687: clear_actor $PLAYER_ACTOR tasks
+end
+04EF: remove_animation "GANGS"
+0A93: end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /04ED: request_animation "GANGS"/);
+  assert.match(dis.source, /not 04EE: has_animation_loaded "GANGS"/);
+  assert.match(dis.source, /0605: task_play_anim \$PLAYER_ACTOR "PRTIAL_GNGTLKA" "GANGS" framedelta 4\.0 loop 0 lockX 0 lockY 0 lockF 0 time -1/);
+  assert.match(dis.source, /0812: AS_actor \$PLAYER_ACTOR perform_animation "HANDSUP" IFP "PED" framedelta 4\.0 loop 1 lockX 0 lockY 0 lockF 0 time -1/);
+  assert.match(dis.source, /0611: is_char_playing_anim \$PLAYER_ACTOR "PRTIAL_GNGTLKA"/);
+  assert.match(dis.source, /0687: clear_actor \$PLAYER_ACTOR tasks/);
+  assert.match(dis.source, /04EF: remove_animation "GANGS"/);
+  assert.match(dis.source, /0A93: end_custom_thread/);
+
+  const recomp = compileCleoScript(dis.source, 'csa');
+  assert.equal(recomp.success, true, `Recompile errors: ${JSON.stringify(recomp.errors)}`);
+  assert.deepEqual(recomp.bytes, res.bytes);
+});
+
+test('compiles parenthesized conditions, string var assignments, multi-output space assignments, and float binary self-math', () => {
+  loadBuiltinCatalog(builtinSbl);
+  const src = `{$CLEO .csa}
+var
+  0@ : Float
+end
+NOP
+thread 'SBEXTRA'
+0@ = 1.0
+1@ = 2
+0@ = 0@ + 1.5
+0@s = 'GANGS'
+s$MSG = "OK"
+$POS_X, $POS_Y, $POS_Z = get_char_coordinates $PLAYER_ACTOR
+if (0@ == 2.5 and 1@ >= 2) then
+  wait 50
+end
+end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /0007: 0@ = 1\.0/);
+  assert.match(dis.source, /000B: 0@ \+= 1\.5/);
+  assert.match(dis.source, /05AA: 0@s = 'GANGS'/);
+  assert.match(dis.source, /05A9: s\$\d+ = "OK"/);
+  assert.match(dis.source, /00A0: store_actor \$PLAYER_ACTOR position_to \$POS_X \$POS_Y \$POS_Z/);
+  assert.match(dis.source, /00D6: if 1/);
+  assert.match(dis.source, /0043: 0@ == 2\.5/);
+  assert.match(dis.source, /0029: 1@ >= 2/);
 });
 
 

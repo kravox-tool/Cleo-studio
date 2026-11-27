@@ -243,7 +243,9 @@ class SannyLibraryManager(private val context: Context) {
             lowType == "label" -> "label"
             lowType.startsWith("model") -> "model"
             lowType == "float" -> "float"
-            lowType == "int" || lowType == "bool" || lowType == "script_id" -> "int"
+            lowType == "int" || lowType == "bool" || lowType == "script_id" ||
+                lowType.endsWith("id") || lowType.endsWith("flag") || lowType.endsWith("type") ||
+                lowType == "weapon_type" || lowType == "ped_type" -> "int"
             lowType == "gxt_key" || lowType == "zone_key" || lowType == "string8" || lowType == "short_string" -> "shortstr"
             lowType == "string" || lowType == "long_string" || lowType == "string128" || lowType == "var_string" -> "str"
             lowSrc.startsWith("var") -> "var"
