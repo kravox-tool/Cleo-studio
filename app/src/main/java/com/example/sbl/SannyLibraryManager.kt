@@ -218,16 +218,19 @@ class SannyLibraryManager(private val context: Context) {
             while (memberKeys.hasNext()) {
                 val mName = memberKeys.next()
                 val rawVal = members.opt(mName)
-                val intVal = when (rawVal) {
+                val parsedVal: Any? = when (rawVal) {
                     is Number -> rawVal.toInt()
                     is String -> rawVal.trim().let { s ->
-                        if (s.startsWith("0x", ignoreCase = true)) s.substring(2).toIntOrNull(16)
-                        else s.toIntOrNull()
+                        when {
+                            s.startsWith("0x", ignoreCase = true) -> s.substring(2).toIntOrNull(16) ?: s
+                            s.toIntOrNull() != null -> s.toInt()
+                            else -> s
+                        }
                     }
                     else -> null
                 }
-                if (intVal != null && !targetEnum.has(mName)) {
-                    targetEnum.put(mName, intVal)
+                if (parsedVal != null && !targetEnum.has(mName)) {
+                    targetEnum.put(mName, parsedVal)
                     count++
                 }
             }

@@ -630,4 +630,62 @@ end_custom_thread`;
   assert.match(dis.source, /0029: 1@ >= 2/);
 });
 
+test('supports sa_mobile enums (auto-increment & string), subclass Class.Methods, Android CLEO opcodes (0A8C-0A90/0DD8), and Sanny operators', () => {
+  clearExternalCatalog();
+  loadBuiltinCatalog(builtinSbl);
 
+  const src = `{$CLEO .csa}
+var
+  0@ : Int
+  1@ : Float
+  2@ : Float
+end
+NOP
+thread 'MOBSA'
+0@ = BodyPart.Head
+1@ =# 0@
+1@ +=@ 0.5
+0@ = 3@ + 4@
+0@s = AnimGroup.Gang1
+s$GAR = GarageName.Cjsafe
+$CAR = Boat.Create(#REEFER, 100.0, 200.0, 1.0)
+Boat.Anchor($CAR, true)
+Streaming.LoadAllModels()
+if and
+  Hid.IsPressed(PadId.Touch)
+  Hid.IsButtonPressed(PadId.Touch, TouchPoints.Center)
+  0@s == 'gang1'
+then
+  2@ = Memory.Read(0x1000, 4, true)
+  Hid.GetTouchPointState(TouchPoints.Center, 50, 3@)
+  Widget.IsPressed(WidgetId.Horn)
+end
+if not Hid.IsReleased(1) then
+  Game.UnlockAchievement(1)
+  Player.ReleaseWeaponLock()
+end
+end_custom_thread`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /0006: 0@ = 1/);
+  assert.match(dis.source, /0093: 1@ =# 0@/);
+  assert.match(dis.source, /0079: 1@ \+=@ 0\.5/);
+  assert.match(dis.source, /05AA: 0@s = 'gang1'/);
+  assert.match(dis.source, /05A9: s\$\d+ = 'cjsafe'/);
+  assert.match(dis.source, /00A5: \$CAR = create_car #REEFER/);
+  assert.match(dis.source, /0A8C: load_all_streaming_models/);
+  assert.match(dis.source, /0A90: is_hid_pressed/);
+  assert.match(dis.source, /00E1: is_button_pressed/);
+  assert.match(dis.source, /05AE: 0@s == 'gang1'/);
+  assert.match(dis.source, /0DD8: 2@ = read_memory/);
+  assert.match(dis.source, /0DE0: 3@ = get_touch_point_state/);
+  assert.match(dis.source, /0A51: is_widget_pressed/);
+  assert.match(dis.source, /0A8D: is_hid_released/);
+  assert.match(dis.source, /0A8E: unlock_achievement/);
+  assert.match(dis.source, /0A8F: release_weapon_lock/);
+  assert.match(dis.source, /0A93: end_custom_thread/);
+});
