@@ -8,11 +8,16 @@ import com.example.ai.AiFixOutcome
 import com.example.ai.GeminiFixClient
 import com.example.data.CleoProjectEntity
 import com.example.data.CleoRepository
+import com.example.github.GitHubActionsCompiler
+import com.example.github.GitHubBuildOutcome
+import com.example.github.GitHubTokenCheck
 import com.example.sbl.SannyLibraryManager
 import com.example.sbl.SblSyncOutcome
 import com.example.security.ApiKeyVault
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,12 +28,15 @@ class WebBridge(
     private val apiKeyVault: ApiKeyVault,
     private val geminiFixClient: GeminiFixClient,
     private val sannyLibraryManager: SannyLibraryManager,
+    private val gitHubActionsCompiler: GitHubActionsCompiler,
     private val scope: CoroutineScope,
     private val onThemeChanged: (String) -> Unit,
     private val onRequestOpenDocument: () -> Unit,
     private val onRequestCreateDocument: (fileName: String, base64Bytes: String) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    private var activeGitHubJob: Job? = null
 
     @JavascriptInterface
     fun getInitialState() {
@@ -36,9 +44,15 @@ class WebBridge(
             val projects = repository.loadProjects()
             val theme = repository.getSavedTheme()
             val hasKey = apiKeyVault.hasApiKey()
+            val hasGhToken = apiKeyVault.hasGitHubToken()
+            val ghOwner = apiKeyVault.getGitHubOwner()
+            val ghRepo = apiKeyVault.getGitHubRepo()
             val payload = JSONObject().apply {
                 put("theme", theme)
                 put("hasApiKey", hasKey)
+                put("hasGitHubToken", hasGhToken)
+                put("githubOwner", ghOwner)
+                put("githubRepo", ghRepo)
                 put("projects", projectsToJsonArray(projects))
             }
             mainHandler.post { onThemeChanged(theme) }
@@ -79,12 +93,170 @@ class WebBridge(
     }
 
     @JavascriptInterface
+    fun retryOnlineLookup() {
+        scope.launch(Dispatchers.IO) {
+            when (val outcome = sannyLibraryManager.syncFromGitHub()) {
+                is SblSyncOutcome.Success -> {
+                    val payload = JSONObject().apply {
+                        put("success", true)
+                        put("catalogJson", outcome.catalogJson)
+                        put("commandCount", outcome.commandCount)
+                        put("dotCount", outcome.dotCount)
+                        put("enumCount", outcome.enumCount)
+                        put("syncedAt", outcome.syncedAt)
+                    }
+                    emitJs("window.onOnlineRetryResult && window.onOnlineRetryResult(${JSONObject.quote(payload.toString())});")
+                }
+                is SblSyncOutcome.Failure -> {
+                    val payload = JSONObject().apply {
+                        put("success", false)
+                        put("error", outcome.message)
+                    }
+                    emitJs("window.onOnlineRetryResult && window.onOnlineRetryResult(${JSONObject.quote(payload.toString())});")
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun clearSannyLibraryCache() {
         scope.launch(Dispatchers.IO) {
             sannyLibraryManager.clearCache()
             emitJs("window.onSannyLibraryCleared && window.onSannyLibraryCleared();")
             emitToast("Catálogo de GitHub restablecido al motor integrado", false)
         }
+    }
+
+    @JavascriptInterface
+    fun hasGitHubToken(): Boolean {
+        return apiKeyVault.hasGitHubToken()
+    }
+
+    @JavascriptInterface
+    fun saveGitHubToken(rawToken: String) {
+        scope.launch(Dispatchers.IO) {
+            val cleaned = rawToken.trim()
+            if (cleaned.isEmpty()) {
+                val errPayload = JSONObject().apply {
+                    put("connected", false)
+                    put("validating", false)
+                    put("error", "Ingresa tu Personal Access Token (API Key) de GitHub.")
+                }
+                emitJs("window.onGitHubTokenStatus && window.onGitHubTokenStatus(${JSONObject.quote(errPayload.toString())});")
+                return@launch
+            }
+
+            when (val check = gitHubActionsCompiler.validateToken(cleaned)) {
+                is GitHubTokenCheck.Valid -> {
+                    apiKeyVault.saveGitHubToken(cleaned)
+                    val repoName = ApiKeyVault.DEFAULT_GH_REPO
+                    apiKeyVault.saveGitHubRepoMeta(check.username, repoName)
+                    val payload = JSONObject().apply {
+                        put("connected", true)
+                        put("owner", check.username)
+                        put("repo", repoName)
+                    }
+                    emitJs("window.onGitHubTokenStatus && window.onGitHubTokenStatus(${JSONObject.quote(payload.toString())});")
+                    emitToast("GitHub conectado como @${check.username}", false)
+                }
+                is GitHubTokenCheck.Invalid -> {
+                    val payload = JSONObject().apply {
+                        put("connected", apiKeyVault.hasGitHubToken())
+                        put("owner", apiKeyVault.getGitHubOwner())
+                        put("repo", apiKeyVault.getGitHubRepo())
+                        put("error", check.message)
+                    }
+                    emitJs("window.onGitHubTokenStatus && window.onGitHubTokenStatus(${JSONObject.quote(payload.toString())});")
+                    emitToast(check.message, true)
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun clearGitHubToken() {
+        scope.launch(Dispatchers.IO) {
+            activeGitHubJob?.cancel()
+            apiKeyVault.clearGitHubToken()
+            val payload = JSONObject().apply {
+                put("connected", false)
+                put("owner", "")
+                put("repo", ApiKeyVault.DEFAULT_GH_REPO)
+            }
+            emitJs("window.onGitHubTokenStatus && window.onGitHubTokenStatus(${JSONObject.quote(payload.toString())});")
+            emitToast("Token de GitHub eliminado del dispositivo", false)
+        }
+    }
+
+    @JavascriptInterface
+    fun compileWithGitHubActions(sourceCode: String, fileName: String, format: String) {
+        activeGitHubJob?.cancel()
+        activeGitHubJob = scope.launch(Dispatchers.IO) {
+            val token = apiKeyVault.getGitHubToken()
+            if (token.isNullOrBlank()) {
+                val failPayload = JSONObject().apply {
+                    put("success", false)
+                    put("error", "Primero configura y guarda tu token (API Key) de GitHub.")
+                }
+                emitJs("window.onGitHubBuildResult && window.onGitHubBuildResult(${JSONObject.quote(failPayload.toString())});")
+                return@launch
+            }
+
+            try {
+                val outcome = gitHubActionsCompiler.compileScript(
+                    token = token,
+                    sourceCode = sourceCode,
+                    requestedFileName = fileName,
+                    requestedFormat = format,
+                    repoName = apiKeyVault.getGitHubRepo().ifBlank { ApiKeyVault.DEFAULT_GH_REPO },
+                    onProgress = { prog ->
+                        val pObj = JSONObject().apply {
+                            put("stage", prog.stage)
+                            put("title", prog.title)
+                            put("detail", prog.detail)
+                            put("percent", prog.percent)
+                        }
+                        emitJs("window.onGitHubBuildProgress && window.onGitHubBuildProgress(${JSONObject.quote(pObj.toString())});")
+                    }
+                )
+
+                val resObj = JSONObject().apply {
+                    when (outcome) {
+                        is GitHubBuildOutcome.Success -> {
+                            apiKeyVault.saveGitHubRepoMeta(outcome.owner, outcome.repo)
+                            put("success", true)
+                            put("fileName", outcome.fileName)
+                            put("format", outcome.format)
+                            put("base64Bytes", outcome.base64Bytes)
+                            put("byteSize", outcome.byteSize)
+                            put("owner", outcome.owner)
+                            put("repo", outcome.repo)
+                            put("runUrl", outcome.runUrl)
+                        }
+                        is GitHubBuildOutcome.Failure -> {
+                            put("success", false)
+                            put("error", outcome.message)
+                            put("logText", outcome.logText)
+                            put("runUrl", outcome.runUrl)
+                        }
+                    }
+                }
+                emitJs("window.onGitHubBuildResult && window.onGitHubBuildResult(${JSONObject.quote(resObj.toString())});")
+            } catch (_: CancellationException) {
+                val cancelObj = JSONObject().apply {
+                    put("success", false)
+                    put("cancelled", true)
+                    put("error", "Compilación cancelada.")
+                }
+                emitJs("window.onGitHubBuildResult && window.onGitHubBuildResult(${JSONObject.quote(cancelObj.toString())});")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun cancelGitHubCompile() {
+        activeGitHubJob?.cancel()
+        activeGitHubJob = null
     }
 
     @JavascriptInterface

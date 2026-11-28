@@ -1,6 +1,6 @@
 {
-  "summary":  "Plan for auto-detecting .csa/.csi format from script directives, streamlining the Editor toolbar (single Compilar button that auto-saves on 0 errors, no inline saved files list), and adding definitive Sanny Builder compatibility (multiline comments, flexible opcode mnemonics, natural parameter ordering, inline compound conditions, and CLEO 4 opcodes).",
-  "updatedAt":  "2026-11-26T18:24:45.001684315Z",
+  "summary":  "Plan de arquitectura y experiencia de usuario para reemplazar Plantillas por el compilador en la nube con Sanny Builder en GitHub Actions y agregar el botón Intentar de nuevo (búsqueda online de opcodes y definiciones CLEO Mobile) junto a Arreglar con IA.",
+  "updatedAt":  "2026-11-28T12:57:35.492110445Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

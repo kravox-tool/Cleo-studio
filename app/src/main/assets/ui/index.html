@@ -69,12 +69,12 @@
             </svg>
           </div>
           <h2 class="empty-title">Crea o abre un script CLEO</h2>
-          <p class="empty-desc">Primero crea un archivo nuevo, abre un .csa/.csi real de tu dispositivo o elige una plantilla para abrir el editor.</p>
+          <p class="empty-desc">Primero crea un archivo nuevo, abre un .csa/.csi de tu dispositivo o compila directo con Sanny Builder en GitHub Actions.</p>
           <div class="editor-gate-actions">
             <button id="btn-editor-gate-new" class="btn-primary-sm" type="button">+ Crear nuevo archivo</button>
             <div class="editor-gate-secondary-row">
               <button id="btn-editor-gate-open" class="btn-outline-sm" type="button">Abrir .csa / .csi</button>
-              <button id="btn-editor-gate-tpl" class="btn-soft-sm" type="button">Plantillas</button>
+              <button id="btn-editor-gate-github" class="btn-soft-sm" type="button">GitHub Actions</button>
             </div>
           </div>
         </div>
@@ -225,7 +225,7 @@
             </svg>
           </div>
           <h3 class="empty-title">Sin archivos guardados</h3>
-          <p class="empty-desc">Abre un archivo .csa o .csi real de tu dispositivo, crea un script nuevo o carga una base desde Plantillas.</p>
+          <p class="empty-desc">Abre un archivo .csa o .csi real de tu dispositivo, crea un script nuevo o compila uno desde la pestaña GitHub.</p>
           <div class="empty-actions">
             <button id="btn-empty-import" class="btn-outline-sm" type="button">Abrir .csa / .csi</button>
             <button id="btn-empty-new" class="btn-primary-sm" type="button">+ Nuevo script</button>
@@ -250,13 +250,105 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW: PLANTILLAS ==================== -->
-      <section id="view-templates" class="view-panel" aria-label="Plantillas de mods">
+      <!-- ==================== VIEW: GITHUB ACTIONS ==================== -->
+      <section id="view-github" class="view-panel" aria-label="Compilar con GitHub Actions">
         <div class="templates-header">
-          <h2 class="page-title">Plantillas de mods</h2>
-          <p class="page-subtitle">Base lista para editar y compilar en CLEO Android.</p>
+          <div class="gh-header-top">
+            <h2 class="page-title">Sanny Builder en GitHub</h2>
+            <span id="gh-conn-badge" class="status-pill gh-pill-off">Sin conectar</span>
+          </div>
+          <p class="page-subtitle">Compila tu script usando Sanny Builder oficial en GitHub Actions y descarga el .csa o .csi aquí sin salir de la app.</p>
         </div>
-        <div id="templates-list" class="templates-list"></div>
+
+        <!-- GitHub Token / API Key Card -->
+        <div class="gh-card">
+          <div class="gh-card-head">
+            <span class="gh-card-title">API Key (Token de GitHub)</span>
+            <span id="gh-repo-label" class="gh-repo-tag hidden"></span>
+          </div>
+          <div id="gh-token-error" class="api-error-banner hidden"></div>
+          <div class="form-field gh-token-field">
+            <label for="gh-token-input">Personal Access Token (scopes: <code>repo</code> y <code>workflow</code>)</label>
+            <div class="input-with-eye">
+              <input id="gh-token-input" type="password" placeholder="ghp_... o github_pat_..." autocomplete="off" spellcheck="false" />
+              <button id="btn-gh-toggle-token" class="eye-btn" type="button" aria-label="Mostrar u ocultar token de GitHub">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="gh-token-actions">
+            <button id="btn-gh-save-token" class="btn-primary-sm" type="button">Conectar GitHub</button>
+            <button id="btn-gh-clear-token" class="btn-danger-sm hidden" type="button">Desconectar</button>
+          </div>
+        </div>
+
+        <!-- Live Compiling Status Card -->
+        <div id="gh-status-card" class="gh-status-card hidden" role="status" aria-live="polite">
+          <div class="gh-status-top">
+            <div class="gh-status-title-row">
+              <span class="gh-pulse-dot" aria-hidden="true"></span>
+              <strong id="gh-status-title" class="gh-status-title">Compilando en la nube...</strong>
+            </div>
+            <button id="btn-gh-cancel" class="btn-danger-sm gh-cancel-btn" type="button">Cancelar</button>
+          </div>
+          <p id="gh-status-detail" class="gh-status-detail">Preparando repositorio y workflow...</p>
+          <div class="gh-progress-track">
+            <div id="gh-progress-fill" class="gh-progress-fill" style="width: 15%;"></div>
+          </div>
+        </div>
+
+        <!-- Compiled Output / Error Card -->
+        <div id="gh-result-card" class="gh-result-card hidden">
+          <div id="gh-result-ok-box">
+            <div class="gh-result-top">
+              <div class="file-card-name-group">
+                <span id="gh-result-ext" class="ext-badge">.CSA</span>
+                <strong id="gh-result-filename" class="file-card-name">cleo_mod.csa</strong>
+              </div>
+              <span id="gh-result-size" class="file-card-size">0 B</span>
+            </div>
+            <p id="gh-result-meta" class="gh-result-meta">Compilado con Sanny Builder oficial y guardado en Archivos.</p>
+            <div class="gh-result-actions">
+              <button id="btn-gh-download" class="btn-primary-sm" type="button">Descargar .csa/.csi</button>
+              <button id="btn-gh-open-editor" class="btn-soft-sm" type="button">Abrir en Editor</button>
+            </div>
+          </div>
+          <div id="gh-result-err-box" class="hidden">
+            <div class="api-error-banner" id="gh-error-title">Error en Sanny Builder</div>
+            <pre id="gh-error-log" class="gh-error-log"></pre>
+          </div>
+        </div>
+
+        <!-- Code Input Card -->
+        <div class="gh-card">
+          <div class="gh-code-header">
+            <span class="gh-card-title">Código CLEO para compilar</span>
+            <button id="btn-gh-pull-editor" class="btn-soft-sm" type="button">Traer del Editor</button>
+          </div>
+          <div class="gh-file-row">
+            <input id="gh-filename-input" class="gh-filename-input" type="text" placeholder="mi_script_cleo" autocomplete="off" spellcheck="false" />
+            <span id="gh-format-badge" class="format-badge-pill">.CSA</span>
+          </div>
+          <textarea
+            id="gh-code-textarea"
+            class="gh-code-textarea"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            placeholder="{$CLEO .csa}&#10;0000: NOP&#10;03A4: thread 'GHCLEO'&#10;// Pega tu código CLEO aquí o pulsa Traer del Editor"
+            aria-label="Código CLEO para compilar en GitHub Actions"
+          ></textarea>
+          <button id="btn-gh-compile" class="btn-primary gh-compile-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+            </svg>
+            <span>Compilar con Sanny Builder (GitHub)</span>
+          </button>
+        </div>
       </section>
     </main>
 
@@ -275,11 +367,11 @@
         </svg>
         <span>Archivos</span>
       </button>
-      <button class="nav-item" data-tab="templates" type="button">
+      <button class="nav-item" data-tab="github" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"></path>
+          <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
         </svg>
-        <span>Plantillas</span>
+        <span>GitHub</span>
       </button>
     </nav>
   </div>

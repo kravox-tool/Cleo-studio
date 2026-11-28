@@ -3,54 +3,6 @@
 
   const Cleo = window.CleoEngine;
 
-  const TEMPLATES = [
-    {
-      id: 'tpl_spawn_car',
-      title: 'Generador de vehículos',
-      format: 'csa',
-      fileName: 'spawn_infernus.csa',
-      description: 'Carga cualquier modelo de auto o moto y lo coloca frente a CJ.',
-      preview: `0247: load_model #INFERNUS\n00A5: $CAR = create_car #INFERNUS at ...`,
-      code: `{$CLEO .csa}\n0000: NOP\n03A4: thread 'INFERN'\n\n:SPAWN_CAR\n0001: wait 250 ms\n0247: load_model #INFERNUS\n038B: load_requested_models\n00A5: $CAR = create_car #INFERNUS at 2491.0 -1668.0 13.3\n01C3: remove_references_to_car $CAR\n0A93: end_custom_thread`
-    },
-    {
-      id: 'tpl_tp_menu',
-      title: 'Teletransporte por menú',
-      format: 'csi',
-      fileName: 'tp_grove.csi',
-      description: 'Script invocable desde el menú táctil para mover a CJ a coordenadas fijas.',
-      preview: `00A1: put_actor $PLAYER_ACTOR at 2495.0 -1688.0 13.5\n0A93: end_custom_thread`,
-      code: `{$CLEO .csi}\n0000: NOP\n03A4: thread 'TPGROV'\n00A1: put_actor $PLAYER_ACTOR at 2495.0 -1688.0 13.5\n0ACD: show_text_highpriority "Teletransportado a Grove Street" time 2000\n0A93: end_custom_thread`
-    },
-    {
-      id: 'tpl_godmode',
-      title: 'Inmunidad total de CJ',
-      format: 'csa',
-      fileName: 'godmode_cj.csa',
-      description: 'Activa protección contra balas, fuego, explosiones y caídas al cargar partida.',
-      preview: `02AB: set_actor $PLAYER_ACTOR immunities BP 1 FP 1 EP 1 CP 1 MP 1\n0223: set_actor $PLAYER_ACTOR health_to 1000`,
-      code: `{$CLEO .csa}\n0000: NOP\n03A4: thread 'GODCJ'\n\n:LOOP_GOD\n0001: wait 100 ms\n00D6: if\n0256: player $PLAYER_CHAR defined\n004D: jump_if_false @LOOP_GOD\n02AB: set_actor $PLAYER_ACTOR immunities BP 1 FP 1 EP 1 CP 1 MP 1\n0223: set_actor $PLAYER_ACTOR health_to 1000\n0002: jump @LOOP_GOD`
-    },
-    {
-      id: 'tpl_nitro',
-      title: 'Nitro infinito en vehículos',
-      format: 'csa',
-      fileName: 'nitro_infinito.csa',
-      description: 'Detecta cuando CJ conduce y recarga nitro automáticamente además de reparar el coche.',
-      preview: `03C0: $CAR = actor $PLAYER_ACTOR car\n09E9: give_car $CAR nitro 2`,
-      code: `{$CLEO .csa}\n0000: NOP\n03A4: thread 'NITRO'\n\n:NITRO_LOOP\n0001: wait 150 ms\n00D6: if\n00DF: actor $PLAYER_ACTOR driving\n004D: jump_if_false @NITRO_LOOP\n03C0: $CAR = actor $PLAYER_ACTOR car\n09E9: give_car $CAR nitro 2\n0A30: repair_car $CAR\n0002: jump @NITRO_LOOP`
-    },
-    {
-      id: 'tpl_weapons',
-      title: 'Pack de armas y vida',
-      format: 'csi',
-      fileName: 'armas_pack.csi',
-      description: 'Script .csi para el menú táctil que equipa armas, armadura y salud completa.',
-      preview: `01B2: give_actor $PLAYER_ACTOR weapon 24 ammo 250\n035F: actor $PLAYER_ACTOR armour += 100`,
-      code: `{$CLEO .csi}\n0000: NOP\n03A4: thread 'ARMAS'\n0247: load_model #DESERT_EAGLE\n0247: load_model #M4\n038B: load_requested_models\n01B2: give_actor $PLAYER_ACTOR weapon 24 ammo 250\n01B2: give_actor $PLAYER_ACTOR weapon 31 ammo 500\n0223: set_actor $PLAYER_ACTOR health_to 150\n035F: actor $PLAYER_ACTOR armour += 100\n0249: release_model #DESERT_EAGLE\n0249: release_model #M4\n0ACD: show_text_highpriority "Armas y armadura equipadas" time 2000\n0A93: end_custom_thread`
-    }
-  ];
-
   const QUICK_OPCODES = [
     { label: '{$CLEO .csa}', insert: '{$CLEO .csa}\n0000: NOP\n' },
     { label: '{$CLEO .csi}', insert: '{$CLEO .csi}\n0000: NOP\n' },
@@ -106,8 +58,16 @@
     theme: 'light',
     hasApiKey: false,
     isAiFixing: false,
+    isRetryingOnline: false,
     isSblSyncing: false,
     pendingAiFixAfterKey: false,
+    hasGitHubToken: false,
+    isGitHubTokenSaving: false,
+    githubOwner: '',
+    githubRepo: 'cleo-studio-sanny-builder',
+    isGitHubCompiling: false,
+    lastGitHubResult: null,
+    lastGitHubSource: '',
     activeTab: 'editor',
     editorSubMode: 'code',
     projects: [],
@@ -128,13 +88,13 @@
     views: {
       editor: document.getElementById('view-editor'),
       files: document.getElementById('view-files'),
-      templates: document.getElementById('view-templates')
+      github: document.getElementById('view-github')
     },
     editorEmptyGate: document.getElementById('editor-empty-gate'),
     editorActiveShell: document.getElementById('editor-active-shell'),
     btnEditorGateNew: document.getElementById('btn-editor-gate-new'),
     btnEditorGateOpen: document.getElementById('btn-editor-gate-open'),
-    btnEditorGateTpl: document.getElementById('btn-editor-gate-tpl'),
+    btnEditorGateGithub: document.getElementById('btn-editor-gate-github'),
     btnEditorNewTab: document.getElementById('btn-editor-new-tab'),
     segCode: document.getElementById('seg-code'),
     segInspect: document.getElementById('seg-inspect'),
@@ -171,7 +131,34 @@
     btnFilesEdit: document.getElementById('btn-files-edit'),
     btnFilesExport: document.getElementById('btn-files-export'),
     btnFilesDelete: document.getElementById('btn-files-delete'),
-    templatesList: document.getElementById('templates-list'),
+    ghConnBadge: document.getElementById('gh-conn-badge'),
+    ghRepoLabel: document.getElementById('gh-repo-label'),
+    ghTokenError: document.getElementById('gh-token-error'),
+    ghTokenInput: document.getElementById('gh-token-input'),
+    btnGhToggleToken: document.getElementById('btn-gh-toggle-token'),
+    btnGhSaveToken: document.getElementById('btn-gh-save-token'),
+    btnGhClearToken: document.getElementById('btn-gh-clear-token'),
+    ghStatusCard: document.getElementById('gh-status-card'),
+    ghStatusTitle: document.getElementById('gh-status-title'),
+    ghStatusDetail: document.getElementById('gh-status-detail'),
+    ghProgressFill: document.getElementById('gh-progress-fill'),
+    btnGhCancel: document.getElementById('btn-gh-cancel'),
+    ghResultCard: document.getElementById('gh-result-card'),
+    ghResultOkBox: document.getElementById('gh-result-ok-box'),
+    ghResultErrBox: document.getElementById('gh-result-err-box'),
+    ghResultExt: document.getElementById('gh-result-ext'),
+    ghResultFilename: document.getElementById('gh-result-filename'),
+    ghResultSize: document.getElementById('gh-result-size'),
+    ghResultMeta: document.getElementById('gh-result-meta'),
+    btnGhDownload: document.getElementById('btn-gh-download'),
+    btnGhOpenEditor: document.getElementById('btn-gh-open-editor'),
+    ghErrorTitle: document.getElementById('gh-error-title'),
+    ghErrorLog: document.getElementById('gh-error-log'),
+    btnGhPullEditor: document.getElementById('btn-gh-pull-editor'),
+    ghFilenameInput: document.getElementById('gh-filename-input'),
+    ghFormatBadge: document.getElementById('gh-format-badge'),
+    ghCodeTextarea: document.getElementById('gh-code-textarea'),
+    btnGhCompile: document.getElementById('btn-gh-compile'),
     modalNewFile: document.getElementById('modal-new-file'),
     newFileName: document.getElementById('new-file-name'),
     newFileDesc: document.getElementById('new-file-desc'),
@@ -425,8 +412,8 @@
     });
     if (tabName === 'files') {
       renderFilesView();
-    } else if (tabName === 'templates') {
-      renderTemplates();
+    } else if (tabName === 'github') {
+      updateGitHubUi();
     } else if (tabName === 'editor') {
       syncEditorToActiveTab();
     }
@@ -677,22 +664,50 @@
 
       const actionsRow = document.createElement('div');
       actionsRow.className = 'console-actions';
+
       const aiBtn = document.createElement('button');
       aiBtn.id = 'btn-ai-fix';
       aiBtn.type = 'button';
       aiBtn.className = 'btn-ai-fix';
-      aiBtn.disabled = state.isAiFixing;
+      aiBtn.disabled = state.isAiFixing || state.isRetryingOnline;
       aiBtn.innerHTML = state.isAiFixing
         ? `<span>Corrigiendo con IA...</span>`
         : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.7L18.5 9l-4.6 1.3L12 15l-1.9-4.7L5.5 9l4.6-1.3L12 3z"></path><path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z"></path></svg><span>Arreglar con IA</span>`;
       aiBtn.addEventListener('click', triggerAiFix);
       actionsRow.appendChild(aiBtn);
+
+      const retryBtn = document.createElement('button');
+      retryBtn.id = 'btn-retry-online';
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-retry-online';
+      retryBtn.disabled = state.isRetryingOnline || state.isAiFixing;
+      retryBtn.innerHTML = state.isRetryingOnline
+        ? `<span>Buscando en internet...</span>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg><span>Intentar de nuevo</span>`;
+      retryBtn.addEventListener('click', triggerOnlineRetry);
+      actionsRow.appendChild(retryBtn);
+
       dom.consoleBody.appendChild(actionsRow);
     }
   }
 
+  function triggerOnlineRetry() {
+    if (state.isRetryingOnline || state.isAiFixing) return;
+    const active = getActiveTab();
+    if (!active) return;
+
+    if (!window.AndroidBridge || !window.AndroidBridge.retryOnlineLookup) {
+      window.showToast('Buscar definiciones en internet requiere la app Android.', true);
+      return;
+    }
+
+    state.isRetryingOnline = true;
+    renderConsole(active.lastCompileResult, active);
+    window.AndroidBridge.retryOnlineLookup();
+  }
+
   function triggerAiFix() {
-    if (state.isAiFixing) return;
+    if (state.isAiFixing || state.isRetryingOnline) return;
     const active = getActiveTab();
     if (!active || !active.lastCompileResult || active.lastCompileResult.success) return;
 
@@ -850,43 +865,107 @@
     }
   }
 
-  function renderTemplates() {
-    if (dom.templatesList.childElementCount > 0) return;
-    TEMPLATES.forEach((tpl) => {
-      const card = document.createElement('div');
-      card.className = 'template-card';
-      card.innerHTML = `
-        <div class="template-top">
-          <h3 class="template-title">${escapeHtml(tpl.title)}</h3>
-          <span class="ext-badge">.${escapeHtml(tpl.format.toUpperCase())}</span>
-        </div>
-        <p class="template-desc">${escapeHtml(tpl.description)}</p>
-        <pre class="template-snippet">${highlightCleoSource(tpl.preview)}</pre>
-        <div class="template-footer">
-          <button class="btn-primary-sm" type="button">Usar plantilla</button>
-        </div>
-      `;
-      card.querySelector('button').addEventListener('click', () => {
-        const newProj = {
-          id: 'tpl_' + tpl.id + '_' + Date.now(),
-          fileName: tpl.fileName,
-          format: tpl.format,
-          description: tpl.description,
-          sourceCode: tpl.code,
-          compiledBase64: '',
-          byteSize: 0,
-          updatedAt: Date.now()
-        };
-        const withMetrics = computeRealProjectMetrics(newProj);
-        state.projects.unshift(withMetrics);
-        openProjectInEditor(withMetrics, true);
-        if (window.AndroidBridge && window.AndroidBridge.saveProject) {
-          window.AndroidBridge.saveProject(JSON.stringify(withMetrics));
-        }
-        window.showToast(`Plantilla cargada: ${tpl.fileName}`, false);
-      });
-      dom.templatesList.appendChild(card);
-    });
+  function updateGitHubUi() {
+    if (!dom.ghConnBadge) return;
+    if (state.hasGitHubToken) {
+      dom.ghConnBadge.className = 'status-pill ok';
+      dom.ghConnBadge.textContent = state.githubOwner ? '@' + state.githubOwner : 'Conectado';
+      dom.ghRepoLabel.textContent = state.githubOwner
+        ? `${state.githubOwner}/${state.githubRepo}`
+        : state.githubRepo;
+      dom.ghRepoLabel.classList.remove('hidden');
+      dom.btnGhClearToken.classList.remove('hidden');
+      dom.btnGhSaveToken.textContent = state.isGitHubTokenSaving ? 'Validando...' : 'Actualizar token';
+      dom.ghTokenInput.placeholder = 'Token guardado (pega otro para reemplazar)';
+    } else {
+      dom.ghConnBadge.className = 'status-pill gh-pill-off';
+      dom.ghConnBadge.textContent = 'Sin conectar';
+      dom.ghRepoLabel.classList.add('hidden');
+      dom.btnGhClearToken.classList.add('hidden');
+      dom.btnGhSaveToken.textContent = state.isGitHubTokenSaving ? 'Conectando...' : 'Conectar GitHub';
+      dom.ghTokenInput.placeholder = 'ghp_... o github_pat_...';
+    }
+    dom.btnGhSaveToken.disabled = state.isGitHubTokenSaving;
+    dom.btnGhCompile.disabled = state.isGitHubCompiling;
+    dom.btnGhCompile.querySelector('span').textContent = state.isGitHubCompiling
+      ? 'Compilando en GitHub Actions...'
+      : 'Compilar con Sanny Builder (GitHub)';
+    updateGitHubFormatBadge();
+  }
+
+  function updateGitHubFormatBadge() {
+    if (!dom.ghFormatBadge || !dom.ghCodeTextarea) return;
+    const rawName = (dom.ghFilenameInput.value || '').trim().toLowerCase();
+    const fallback = rawName.endsWith('.csi') ? 'csi' : 'csa';
+    const detected = detectFormatFromCode(dom.ghCodeTextarea.value, fallback);
+    const fmt = detected === 'csi' ? 'csi' : 'csa';
+    dom.ghFormatBadge.textContent = '.' + fmt.toUpperCase();
+    return fmt;
+  }
+
+  function pullFromEditorToGitHub() {
+    const active = getActiveTab();
+    if (!active || !active.sourceCode.trim()) {
+      window.showToast('No hay código abierto en el Editor todavía.', true);
+      return;
+    }
+    dom.ghCodeTextarea.value = active.sourceCode;
+    const baseName = active.fileName.replace(/\.(txt|csa|csi)$/i, '') || 'cleo_mod';
+    dom.ghFilenameInput.value = baseName;
+    updateGitHubFormatBadge();
+    window.showToast(`Código traído desde ${active.fileName}`, false);
+  }
+
+  function triggerGitHubCompile() {
+    if (state.isGitHubCompiling) return;
+    if (!window.AndroidBridge || !window.AndroidBridge.compileWithGitHubActions) {
+      window.showToast('La compilación con GitHub Actions requiere la app Android.', true);
+      return;
+    }
+    if (!state.hasGitHubToken) {
+      dom.ghTokenError.textContent = 'Primero pega y guarda tu Personal Access Token de GitHub.';
+      dom.ghTokenError.classList.remove('hidden');
+      dom.ghTokenInput.focus();
+      return;
+    }
+    const source = dom.ghCodeTextarea.value;
+    if (!source.trim()) {
+      window.showToast('Pega código CLEO o pulsa "Traer del Editor".', true);
+      dom.ghCodeTextarea.focus();
+      return;
+    }
+    const fmt = updateGitHubFormatBadge() || 'csa';
+    const fileName = (dom.ghFilenameInput.value || '').trim() || 'cleo_mod';
+
+    state.isGitHubCompiling = true;
+    state.lastGitHubSource = source;
+    state.lastGitHubResult = null;
+    dom.ghTokenError.classList.add('hidden');
+    dom.ghResultCard.classList.add('hidden');
+    dom.ghStatusCard.classList.remove('hidden');
+    dom.ghStatusTitle.textContent = 'Iniciando compilación...';
+    dom.ghStatusDetail.textContent = 'Conectando con GitHub Actions...';
+    dom.ghProgressFill.style.width = '10%';
+    updateGitHubUi();
+
+    window.AndroidBridge.compileWithGitHubActions(source, fileName, fmt);
+  }
+
+  function renderGitHubResultCard(res) {
+    dom.ghResultCard.classList.remove('hidden');
+    if (res.success) {
+      dom.ghResultOkBox.classList.remove('hidden');
+      dom.ghResultErrBox.classList.add('hidden');
+      dom.ghResultExt.textContent = '.' + (res.format || 'csa').toUpperCase();
+      dom.ghResultFilename.textContent = res.fileName;
+      dom.ghResultSize.textContent = Cleo.formatBytesSize(res.byteSize || 0);
+      dom.ghResultMeta.textContent = `Compilado con Sanny Builder en ${res.owner}/${res.repo} y guardado en Archivos.`;
+    } else {
+      dom.ghResultOkBox.classList.add('hidden');
+      dom.ghResultErrBox.classList.remove('hidden');
+      dom.ghErrorTitle.textContent = res.error || 'Error al compilar en GitHub Actions';
+      dom.ghErrorLog.textContent = res.logText || res.error || 'Sin registro de errores.';
+    }
   }
 
   function renderQuickOpcodes() {
@@ -1141,7 +1220,57 @@
     dom.btnEmptyNew.addEventListener('click', openNewFileModal);
     dom.btnEditorGateNew.addEventListener('click', openNewFileModal);
     dom.btnEditorNewTab.addEventListener('click', openNewFileModal);
-    dom.btnEditorGateTpl.addEventListener('click', () => switchTab('templates'));
+    dom.btnEditorGateGithub.addEventListener('click', () => switchTab('github'));
+
+    // GitHub Actions Compiler Tab Events
+    dom.btnGhToggleToken.addEventListener('click', () => {
+      dom.ghTokenInput.type = dom.ghTokenInput.type === 'password' ? 'text' : 'password';
+    });
+    dom.btnGhSaveToken.addEventListener('click', () => {
+      const token = dom.ghTokenInput.value.trim();
+      if (!token) {
+        dom.ghTokenError.textContent = 'Pega tu Personal Access Token de GitHub antes de guardar.';
+        dom.ghTokenError.classList.remove('hidden');
+        return;
+      }
+      dom.ghTokenError.classList.add('hidden');
+      if (window.AndroidBridge && window.AndroidBridge.saveGitHubToken) {
+        state.isGitHubTokenSaving = true;
+        updateGitHubUi();
+        window.AndroidBridge.saveGitHubToken(token);
+      }
+    });
+    dom.btnGhClearToken.addEventListener('click', () => {
+      if (window.AndroidBridge && window.AndroidBridge.clearGitHubToken) {
+        window.AndroidBridge.clearGitHubToken();
+      }
+    });
+    dom.btnGhPullEditor.addEventListener('click', pullFromEditorToGitHub);
+    dom.ghCodeTextarea.addEventListener('input', updateGitHubFormatBadge);
+    dom.ghFilenameInput.addEventListener('input', updateGitHubFormatBadge);
+    dom.btnGhCompile.addEventListener('click', triggerGitHubCompile);
+    dom.btnGhCancel.addEventListener('click', () => {
+      if (window.AndroidBridge && window.AndroidBridge.cancelGitHubCompile) {
+        window.AndroidBridge.cancelGitHubCompile();
+      }
+      state.isGitHubCompiling = false;
+      dom.ghStatusCard.classList.add('hidden');
+      updateGitHubUi();
+    });
+    dom.btnGhDownload.addEventListener('click', () => {
+      const res = state.lastGitHubResult;
+      if (!res || !res.success || !res.base64Bytes) return;
+      exportCompiledBytes(res.fileName, base64ToBytes(res.base64Bytes));
+    });
+    dom.btnGhOpenEditor.addEventListener('click', () => {
+      const res = state.lastGitHubResult;
+      if (!res || !res.success) return;
+      const savedProj = state.projects.find((p) => p.fileName === res.fileName && p.compiledBase64 === res.base64Bytes);
+      if (savedProj) {
+        openProjectInEditor(savedProj, false);
+        setEditorSubMode('inspect');
+      }
+    });
 
     dom.btnModalCancel.addEventListener('click', closeNewFileModal);
     dom.btnModalCreate.addEventListener('click', createNewFileFromModal);
@@ -1261,6 +1390,11 @@
       }
       state.hasApiKey = Boolean(payload.hasApiKey);
       updateApiKeyIndicator();
+
+      state.hasGitHubToken = Boolean(payload.hasGitHubToken);
+      state.githubOwner = payload.githubOwner || '';
+      state.githubRepo = payload.githubRepo || 'cleo-studio-sanny-builder';
+      updateGitHubUi();
 
       const list = (payload.projects || []).map(computeRealProjectMetrics);
       state.projects = list;
@@ -1392,6 +1526,102 @@
     rebuildDynamicKeywords();
     updateCatalogStatusUi();
     updateCodeVisuals(dom.codeTextarea.value);
+  };
+
+  window.onOnlineRetryResult = function (payloadJson) {
+    state.isRetryingOnline = false;
+    const active = getActiveTab();
+    try {
+      const res = JSON.parse(payloadJson);
+      if (res.success && res.catalogJson) {
+        const stats = applySblCatalogPayload(res.catalogJson);
+        if (active) {
+          runCompile(true);
+          if (active.lastCompileResult && active.lastCompileResult.success) {
+            window.showToast(`Definiciones actualizadas (${stats.commandCount} opcodes): compilado sin errores`, false);
+          } else {
+            window.showToast(`Catálogo actualizado (${stats.commandCount} opcodes). Revisa el detalle o usa Arreglar con IA.`, true);
+          }
+        }
+      } else {
+        if (active) renderConsole(active.lastCompileResult, active);
+        window.showToast(res.error || 'No se pudieron actualizar las definiciones desde internet.', true);
+      }
+    } catch (_) {
+      if (active) renderConsole(active.lastCompileResult, active);
+      window.showToast('Error al procesar las definiciones de internet.', true);
+    }
+  };
+
+  window.onGitHubTokenStatus = function (payloadJson) {
+    state.isGitHubTokenSaving = false;
+    try {
+      const res = JSON.parse(payloadJson);
+      state.hasGitHubToken = Boolean(res.connected);
+      state.githubOwner = res.owner || '';
+      state.githubRepo = res.repo || 'cleo-studio-sanny-builder';
+      if (res.error) {
+        dom.ghTokenError.textContent = res.error;
+        dom.ghTokenError.classList.remove('hidden');
+      } else {
+        dom.ghTokenError.classList.add('hidden');
+        if (state.hasGitHubToken) {
+          dom.ghTokenInput.value = '';
+        }
+      }
+    } catch (_) {}
+    updateGitHubUi();
+  };
+
+  window.onGitHubBuildProgress = function (payloadJson) {
+    try {
+      const prog = JSON.parse(payloadJson);
+      dom.ghStatusCard.classList.remove('hidden');
+      dom.ghStatusTitle.textContent = prog.title || 'Compilando en GitHub Actions...';
+      dom.ghStatusDetail.textContent = prog.detail || '';
+      const pct = Math.max(8, Math.min(98, Number(prog.percent) || 20));
+      dom.ghProgressFill.style.width = pct + '%';
+    } catch (_) {}
+  };
+
+  window.onGitHubBuildResult = function (payloadJson) {
+    state.isGitHubCompiling = false;
+    dom.ghStatusCard.classList.add('hidden');
+    updateGitHubUi();
+
+    try {
+      const res = JSON.parse(payloadJson);
+      if (res.cancelled) {
+        window.showToast('Compilación en GitHub cancelada.', false);
+        return;
+      }
+      state.lastGitHubResult = res;
+
+      if (res.success && res.base64Bytes) {
+        const newProj = {
+          id: 'gh_' + Date.now(),
+          fileName: res.fileName,
+          format: res.format === 'csi' ? 'csi' : 'csa',
+          description: `Compilado con Sanny Builder oficial en GitHub Actions (${res.owner}/${res.repo}).`,
+          sourceCode: state.lastGitHubSource || dom.ghCodeTextarea.value,
+          compiledBase64: res.base64Bytes,
+          byteSize: res.byteSize || 0,
+          updatedAt: Date.now()
+        };
+        state.projects.unshift(newProj);
+        state.selectedFileId = newProj.id;
+        if (window.AndroidBridge && window.AndroidBridge.saveProject) {
+          window.AndroidBridge.saveProject(JSON.stringify(newProj));
+        }
+        renderGitHubResultCard(res);
+        window.showToast(`Listo: ${res.fileName} (${Cleo.formatBytesSize(res.byteSize)})`, false);
+      } else {
+        renderGitHubResultCard(res);
+        window.showToast(res.error || 'Sanny Builder reportó errores.', true);
+      }
+    } catch (_) {
+      window.showToast('Error al leer la respuesta de GitHub Actions.', true);
+    }
   };
 
   window.handleSystemBack = function () {

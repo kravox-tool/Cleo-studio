@@ -1106,13 +1106,19 @@ function normalizeDotSyntax(line: string): string {
         case 'car.create':
           return `${lhs} = create_car ${args[0] || ''} at ${args.slice(1).join(' ')}`;
         case 'actor.currentcar':
+        case 'char.currentcar':
           return `${lhs} = actor ${args[0] || ''} car`;
         case 'actor.health':
+        case 'char.health':
           return `${lhs} = actor ${args[0] || ''} health`;
         case 'car.health':
+        case 'vehicle.health':
           return `${lhs} = car ${args[0] || ''} health`;
         case 'car.speed':
+        case 'vehicle.speed':
           return `${lhs} = car ${args[0] || ''} speed`;
+        case 'player.wantedlevel':
+          return `${lhs} = player ${args[0] || ''} wanted_level`;
       }
     }
     const candidates = EXTERNAL_DOT_MAP.get(key) ?? BUILTIN_DOT_MAP.get(key);
@@ -1193,11 +1199,11 @@ function normalizeDotSyntax(line: string): string {
     const clsLow = cls.toLowerCase();
     const propLow = prop.toLowerCase();
     const key = `${clsLow}.${propLow}`;
-    if (key === 'actor.health' && op === '=') return `set_actor ${target.trim()} health_to ${val.trim()}`;
-    if (key === 'car.health' && op === '=') return `set_car ${target.trim()} health_to ${val.trim()}`;
+    if ((key === 'actor.health' || key === 'char.health') && op === '=') return `set_actor ${target.trim()} health_to ${val.trim()}`;
+    if ((key === 'car.health' || key === 'vehicle.health') && op === '=') return `set_car ${target.trim()} health_to ${val.trim()}`;
     if (key === 'player.wantedlevel' && op === '=') return `set_player ${target.trim()} wanted_level_to ${val.trim()}`;
     if (key === 'player.money' && op === '+=') return `player ${target.trim()} money += ${val.trim()}`;
-    if (key === 'actor.armour' && op === '+=') return `actor ${target.trim()} armour += ${val.trim()}`;
+    if ((key === 'actor.armour' || key === 'char.armour') && op === '+=') return `actor ${target.trim()} armour += ${val.trim()}`;
 
     if (op === '=') {
       const setterCandidates =
@@ -1704,13 +1710,13 @@ function preprocessAndExpandBlocks(
     }
 
     // Handle inc(var[, n]) / dec(var[, n]) / var++ / var--
-    const incDecFn = /^(inc|dec)\(\s*(\$[A-Za-z0-9_]+|\d+@)(?:\s*,\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)))?\s*\)$/i.exec(substituted);
+    const incDecFn = /^(inc|dec)\(\s*((?:\$[A-Za-z0-9_]+|\d+@)(?:\([^)]+\))?)(?:\s*,\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)))?\s*\)$/i.exec(substituted);
     if (incDecFn) {
       const op = incDecFn[1].toLowerCase() === 'inc' ? '+=' : '-=';
       const step = incDecFn[3] ?? '1';
       substituted = `${incDecFn[2]} ${op} ${step}`;
     } else {
-      const postIncDec = /^(\$[A-Za-z0-9_]+|\d+@)(\+\+|--)$/.exec(substituted);
+      const postIncDec = /^((?:\$[A-Za-z0-9_]+|\d+@)(?:\([^)]+\))?)(\+\+|--)$/.exec(substituted);
       if (postIncDec) {
         substituted = `${postIncDec[1]} ${postIncDec[2] === '++' ? '+=' : '-='} 1`;
       }
@@ -2064,7 +2070,9 @@ function preprocessAndExpandBlocks(
     if (activeTop && activeTop.kind === 'switch') {
       activeTop.hasCaseBody = true;
     }
-    const triMath = /^(\$[a-zA-Z0-9_]+|\d+@)\s*=\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)|\$[a-zA-Z0-9_]+|\d+@)\s*(\+|-|\*|\/)\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)|\$[a-zA-Z0-9_]+|\d+@)$/.exec(substituted);
+    const triVar = '(?:\\$[a-zA-Z0-9_]+|\\d+@)(?:\\([^)]+\\))?';
+    const triLit = '-?(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)';
+    const triMath = new RegExp(`^(${triVar})\\s*=\\s*(${triLit}|${triVar})\\s*(\\+|-|\\*|\\/)\\s*(${triLit}|${triVar})$`).exec(substituted);
     if (triMath) {
       const [, dst, a1, mop, a2] = triMath;
       if (dst.toUpperCase() !== a1.toUpperCase() && dst.toUpperCase() !== a2.toUpperCase()) {
@@ -2277,14 +2285,20 @@ function resolveHighLevelSannyStatement(
     }
   }
 
+  const numVarPat = '(?:\\$[A-Za-z0-9_]+|\\d+@)(?:\\([^)]+\\))?';
+  const numOrVarPat = `-?(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)|${numVarPat}`;
+  const isLocalVar = (v: string) => /^\d+@/.test(v);
+  const isFloatArrayVar = (v: string) => /,\s*\d+f\s*\)$/i.test(v);
+  const baseVarKey = (v: string) => v.replace(/\([^)]+\)$/, '').toUpperCase();
+
   // 0c. Cast `dst =# src` (int <-> float)
-  const castMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*=#\s*(\$[a-zA-Z0-9_]+|\d+@)$/.exec(work);
+  const castMatch = new RegExp(`^(${numVarPat})\\s*=#\\s*(${numVarPat})$`).exec(work);
   if (castMatch) {
     const [, lhs, rhs] = castMatch;
-    const lhsLocal = lhs.endsWith('@');
-    const rhsLocal = rhs.endsWith('@');
-    const lhsType = varTypes.get(lhs.toUpperCase());
-    const rhsType = varTypes.get(rhs.toUpperCase());
+    const lhsLocal = isLocalVar(lhs);
+    const rhsLocal = isLocalVar(rhs);
+    const lhsType = isFloatArrayVar(lhs) ? 'float' : varTypes.get(baseVarKey(lhs));
+    const rhsType = isFloatArrayVar(rhs) ? 'float' : varTypes.get(baseVarKey(rhs));
     const toFloat = lhsType === 'float' || rhsType === 'int';
     if (toFloat) {
       if (!lhsLocal && !rhsLocal) return { opcodeId: 0x008d, body: work };
@@ -2299,12 +2313,12 @@ function resolveHighLevelSannyStatement(
   }
 
   // 0d. Frame-delta float math `+=@` / `-=@` (0078..0083)
-  const frameMathMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*(\+=@|-=@)\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)|\$[a-zA-Z0-9_]+|\d+@)$/.exec(work);
+  const frameMathMatch = new RegExp(`^(${numVarPat})\\s*(\\+=@|-=@)\\s*(${numOrVarPat})$`).exec(work);
   if (frameMathMatch) {
     const [, lhs, fop, rhs] = frameMathMatch;
-    const lhsLocal = lhs.endsWith('@');
-    const rhsIsVar = rhs.startsWith('$') || rhs.endsWith('@');
-    const rhsLocal = rhs.endsWith('@');
+    const lhsLocal = isLocalVar(lhs);
+    const rhsIsVar = rhs.startsWith('$') || /^\d+@/.test(rhs);
+    const rhsLocal = isLocalVar(rhs);
     if (fop === '+=@') {
       if (!rhsIsVar) return { opcodeId: lhsLocal ? 0x0079 : 0x0078, body: work };
       if (!lhsLocal && !rhsLocal) return { opcodeId: 0x007a, body: work };
@@ -2320,15 +2334,28 @@ function resolveHighLevelSannyStatement(
     }
   }
 
-  // 1. Assignments: `$VAR = ...` or `0@ = ...`
-  const assignMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*=(?!=)\s*(.+)$/.exec(work);
+  // 0e. CLEO bitwise compound operators (`&=`, `|=`, `^=`, `%=`, `>>=`, `<<=` -> 0B17..0B1D)
+  const bitCompoundMatch = new RegExp(`^(${numVarPat})\\s*(&=|\\|=|\\^=|%=|>>=|<<=)\\s*(${numOrVarPat})$`).exec(work);
+  if (bitCompoundMatch) {
+    const [, , bop] = bitCompoundMatch;
+    if (bop === '&=') return { opcodeId: 0x0b17, body: work };
+    if (bop === '|=') return { opcodeId: 0x0b18, body: work };
+    if (bop === '^=') return { opcodeId: 0x0b19, body: work };
+    if (bop === '%=') return { opcodeId: 0x0b1b, body: work };
+    if (bop === '>>=') return { opcodeId: 0x0b1c, body: work };
+    if (bop === '<<=') return { opcodeId: 0x0b1d, body: work };
+  }
+
+  // 1. Assignments: `$VAR = ...`, `0@ = ...`, or array `0@(1@,4i) = ...`
+  const assignMatch = new RegExp(`^(${numVarPat})\\s*=(?!=)\\s*(.+)$`).exec(work);
   if (assignMatch) {
     const lhs = assignMatch[1];
     const rhs = assignMatch[2].trim();
     const rhsLower = rhs.toLowerCase();
-    const isLocal = lhs.endsWith('@');
-    const declaredType = varTypes.get(lhs.toUpperCase());
+    const isLocal = isLocalVar(lhs);
+    const declaredType = isFloatArrayVar(lhs) ? 'float' : varTypes.get(baseVarKey(lhs));
 
+    if (/^@[A-Za-z0-9_]+$/.test(rhs)) return { opcodeId: 0x0ac6, body: `${lhs} = label ${rhs} offset` };
     if (rhsLower.startsWith('create_car ')) return { opcodeId: 0x00a5, body: work };
     if (rhsLower.startsWith('create_actor_pedtype ')) return { opcodeId: 0x009a, body: work };
     if (/^actor\s+.+\s+car$/i.test(rhs)) return { opcodeId: 0x03c0, body: work };
@@ -2366,11 +2393,14 @@ function resolveHighLevelSannyStatement(
     if (/^[^\s]+\s+SHR\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b15, body: work };
     if (/^[^\s]+\s+SHL\s+[^\s]+$/i.test(rhs)) return { opcodeId: 0x0b16, body: work };
 
-    // Var-to-var copy: `$A = $B` / `0@ = 1@`
-    const rhsVarMatch = /^(\$[a-zA-Z0-9_]+|\d+@)$/.exec(rhs);
+    // Var-to-var copy: `$A = $B` / `0@ = 1@` / `0@(1@,4i) = $B`
+    const rhsVarMatch = new RegExp(`^(${numVarPat})$`).exec(rhs);
     if (rhsVarMatch) {
-      const rhsLocal = rhs.endsWith('@');
-      const isFlt = declaredType === 'float' || varTypes.get(rhs.toUpperCase()) === 'float';
+      const rhsLocal = isLocalVar(rhs);
+      const isFlt =
+        declaredType === 'float' ||
+        isFloatArrayVar(rhs) ||
+        varTypes.get(baseVarKey(rhs)) === 'float';
       if (isFlt) {
         if (!isLocal && !rhsLocal) return { opcodeId: 0x0086, body: work };
         if (isLocal && rhsLocal) return { opcodeId: 0x0087, body: work };
@@ -2396,16 +2426,18 @@ function resolveHighLevelSannyStatement(
   if (/^player\s+.+\s+money\s*\+=\s*.+$/i.test(work)) return { opcodeId: 0x0109, body: work };
   if (/^actor\s+.+\s+armour\s*\+=\s*.+$/i.test(work)) return { opcodeId: 0x035f, body: work };
 
-  const compoundMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*(\+=|-=|\*=|\/=)\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)|\$[a-zA-Z0-9_]+|\d+@)$/.exec(work);
+  const compoundMatch = new RegExp(`^(${numVarPat})\\s*(\\+=|-=|\\*=|\\/=)\\s*(${numOrVarPat})$`).exec(work);
   if (compoundMatch) {
     const [, lhs, op, valStr] = compoundMatch;
-    const isLocal = lhs.endsWith('@');
-    const rhsIsVar = valStr.startsWith('$') || valStr.endsWith('@');
+    const isLocal = isLocalVar(lhs);
+    const rhsIsVar = valStr.startsWith('$') || /^\d+@/.test(valStr);
     if (rhsIsVar) {
-      const rhsLocal = valStr.endsWith('@');
+      const rhsLocal = isLocalVar(valStr);
       const isFloat =
-        varTypes.get(lhs.toUpperCase()) === 'float' ||
-        varTypes.get(valStr.toUpperCase()) === 'float';
+        isFloatArrayVar(lhs) ||
+        isFloatArrayVar(valStr) ||
+        varTypes.get(baseVarKey(lhs)) === 'float' ||
+        varTypes.get(baseVarKey(valStr)) === 'float';
       if (op === '+=') {
         if (!isLocal && !rhsLocal) return { opcodeId: isFloat ? 0x0059 : 0x0058, body: work };
         if (isLocal && rhsLocal) return { opcodeId: isFloat ? 0x005b : 0x005a, body: work };
@@ -2431,7 +2463,7 @@ function resolveHighLevelSannyStatement(
         return { opcodeId: isFloat ? 0x0077 : 0x0076, body: work };
       }
     } else {
-      const isFloat = valStr.includes('.') || varTypes.get(lhs.toUpperCase()) === 'float';
+      const isFloat = valStr.includes('.') || isFloatArrayVar(lhs) || varTypes.get(baseVarKey(lhs)) === 'float';
       if (op === '+=') return { opcodeId: isLocal ? (isFloat ? 0x000b : 0x000a) : (isFloat ? 0x0009 : 0x0008), body: work };
       if (op === '-=') return { opcodeId: isLocal ? (isFloat ? 0x000f : 0x000e) : (isFloat ? 0x000d : 0x000c), body: work };
       if (op === '*=') return { opcodeId: isLocal ? (isFloat ? 0x0013 : 0x0012) : (isFloat ? 0x0011 : 0x0010), body: work };
@@ -2451,16 +2483,18 @@ function resolveHighLevelSannyStatement(
   }
 
   // 3. Comparisons (`>`, `>=`, `<`, `<=`, `==`, `!=`, `<>`)
-  const cmpMatch = /^(\$[a-zA-Z0-9_]+|\d+@)\s*(>=|<=|<>|!=|==|>|<)\s*(-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)|\$[a-zA-Z0-9_]+|\d+@)$/.exec(work);
+  const cmpMatch = new RegExp(`^(${numVarPat})\\s*(>=|<=|<>|!=|==|>|<)\\s*(${numOrVarPat})$`).exec(work);
   if (cmpMatch) {
     const [, lhs, op, rhs] = cmpMatch;
-    const isLocal = lhs.endsWith('@');
-    const rhsIsVar = rhs.startsWith('$') || rhs.endsWith('@');
-    const rhsIsLocal = rhs.endsWith('@');
+    const isLocal = isLocalVar(lhs);
+    const rhsIsVar = rhs.startsWith('$') || /^\d+@/.test(rhs);
+    const rhsIsLocal = isLocalVar(rhs);
     const isFloat =
       rhs.includes('.') ||
-      varTypes.get(lhs.toUpperCase()) === 'float' ||
-      (rhsIsVar && varTypes.get(rhs.toUpperCase()) === 'float');
+      isFloatArrayVar(lhs) ||
+      (rhsIsVar && isFloatArrayVar(rhs)) ||
+      varTypes.get(baseVarKey(lhs)) === 'float' ||
+      (rhsIsVar && varTypes.get(baseVarKey(rhs)) === 'float');
 
     const pickGt = (aLoc: boolean, bIsVar: boolean, bLoc: boolean, flt: boolean) => {
       if (!bIsVar) return aLoc ? (flt ? 0x0021 : 0x0019) : (flt ? 0x0020 : 0x0018);
@@ -2601,13 +2635,13 @@ function tokenizeArgs(input: string): { tokens: Token[]; error?: string } {
       continue;
     }
 
-    if (ch === '=' || ch === '+' || ch === '-' || ch === '*' || ch === '/' || ch === '>' || ch === '<' || (ch === '!' && input[i + 1] === '=')) {
+    if (ch === '=' || ch === '+' || ch === '-' || ch === '*' || ch === '/' || ch === '>' || ch === '<' || ch === '&' || ch === '|' || ch === '^' || ch === '%' || (ch === '!' && input[i + 1] === '=')) {
       const three = input.slice(i, i + 3);
       const two = input.slice(i, i + 2);
       // Negative numbers like -1668.0 or -5
       if (ch === '-' && i + 1 < len && /[0-9]/.test(input[i + 1])) {
         // fall through to word reader
-      } else if (three === '+=@' || three === '-=@') {
+      } else if (three === '+=@' || three === '-=@' || three === '>>=' || three === '<<=') {
         tokens.push({ kind: 'op', raw: three, value: three });
         i += 3;
         continue;
@@ -2615,7 +2649,7 @@ function tokenizeArgs(input: string): { tokens: Token[]; error?: string } {
         tokens.push({ kind: 'op', raw: two, value: two });
         i += 2;
         continue;
-      } else if (two === '+=' || two === '-=' || two === '*=' || two === '/=' || two === '==' || two === '>=' || two === '<=' || two === '!=' || two === '<>') {
+      } else if (two === '+=' || two === '-=' || two === '*=' || two === '/=' || two === '&=' || two === '|=' || two === '^=' || two === '%=' || two === '==' || two === '>=' || two === '<=' || two === '!=' || two === '<>') {
         tokens.push({ kind: 'op', raw: two, value: two });
         i += 2;
         continue;
@@ -2632,7 +2666,7 @@ function tokenizeArgs(input: string): { tokens: Token[]; error?: string } {
       const c = input[j];
       if (c === '(') parenDepth++;
       else if (c === ')' && parenDepth > 0) parenDepth--;
-      else if (parenDepth === 0 && ' \t,=<>+*/!'.includes(c)) break;
+      else if (parenDepth === 0 && ' \t,=<>+*/!&|^%'.includes(c)) break;
       j++;
     }
     const word = input.slice(i, j);

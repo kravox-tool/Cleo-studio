@@ -689,3 +689,50 @@ end_custom_thread`;
   assert.match(dis.source, /0A8F: release_weapon_lock/);
   assert.match(dis.source, /0A93: end_custom_thread/);
 });
+
+test('compiles bitwise compound operators, SCM array assignments/math/comparisons, 0@ = @LABEL shorthand, and Char/Vehicle property aliases', () => {
+  loadBuiltinCatalog(builtinSbl);
+  const src = `{$CLEO .csa}
+NOP
+thread 'EDGEALL'
+0@ = @DATA
+1@ = 0
+0@(1@,4i) = 10
+0@(1@,4i) += 5
+0@(1@,4i)++
+if 0@(1@,4i) == 16 then
+  2@ = Char.Health($PLAYER_ACTOR)
+  Char.Health($PLAYER_ACTOR) = 200
+  3@ = 15
+  3@ &= 7
+  3@ |= 8
+  3@ ^= 1
+  3@ %= 5
+  3@ <<= 2
+  3@ >>= 1
+end
+end_custom_thread
+
+:DATA
+hex
+  DE AD BE EF
+end`;
+
+  const res = compileCleoScript(src, 'csa');
+  assert.equal(res.success, true, `Errors: ${JSON.stringify(res.errors)}`);
+
+  const dis = disassembleCleoBinary(res.bytes, 'csa');
+  assert.equal(dis.success, true, `Disassemble errors: ${JSON.stringify(dis.errors)}`);
+  assert.match(dis.source, /0AC6: 0@ = label @L_/);
+  assert.match(dis.source, /0006: 0@\(1@,4i\) = 10/);
+  assert.match(dis.source, /000A: 0@\(1@,4i\) \+= 5/);
+  assert.match(dis.source, /0226: 2@ = actor \$PLAYER_ACTOR health/);
+  assert.match(dis.source, /0223: set_actor \$PLAYER_ACTOR health_to 200/);
+  assert.match(dis.source, /0B17:/);
+  assert.match(dis.source, /0B18:/);
+  assert.match(dis.source, /0B19:/);
+  assert.match(dis.source, /0B1B:/);
+  assert.match(dis.source, /0B1D:/);
+  assert.match(dis.source, /0B1C:/);
+});
+
