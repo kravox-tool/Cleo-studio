@@ -1,6 +1,6 @@
 {
-  "summary":  "Plan de arquitectura y experiencia de usuario para reemplazar Plantillas por el compilador en la nube con Sanny Builder en GitHub Actions y agregar el botón Intentar de nuevo (búsqueda online de opcodes y definiciones CLEO Mobile) junto a Arreglar con IA.",
-  "updatedAt":  "2026-11-28T12:57:35.492110445Z",
+  "summary":  "Plan de implementacion para evitar acumulacion de archivos y compilaciones en GitHub Actions (usando un unico archivo fuente fijo, control de concurrencia y limpieza automatica de artefactos y ejecuciones anteriores) y actualizar el identificador de aplicacion Android a com.cleostudio.kzmpxq.",
+  "updatedAt":  "2026-11-28T19:48:58.122433045Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

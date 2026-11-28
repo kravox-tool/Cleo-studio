@@ -25,11 +25,11 @@
       </div>
 
       <div class="header-actions">
-        <button id="btn-sbl-github" class="key-pill" type="button" aria-label="Sincronizar biblioteca Sanny Builder desde GitHub" title="Biblioteca Sanny Builder (GitHub)">
+        <button id="btn-github-key" class="key-pill" type="button" aria-label="Configurar o reemplazar API Key de GitHub" title="API Key de GitHub">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
           </svg>
-          <span id="sbl-sync-dot" class="key-dot" aria-hidden="true"></span>
+          <span id="github-key-dot" class="key-dot" aria-hidden="true"></span>
         </button>
 
         <button id="btn-api-key" class="key-pill" type="button" aria-label="Configurar API Key de Google AI Studio" title="API Key de Google AI Studio">
@@ -117,7 +117,7 @@
 
               <div class="code-workspace">
                 <div id="line-numbers" class="line-numbers" aria-hidden="true">01</div>
-                <div class="code-overlay-wrap">
+                <div id="code-overlay-wrap" class="code-overlay-wrap">
                   <pre id="code-highlight" class="code-highlight" aria-hidden="true"><code id="code-highlight-inner"></code></pre>
                   <textarea
                     id="code-textarea"
@@ -235,17 +235,17 @@
         <!-- File List -->
         <div id="files-list" class="file-card-list"></div>
 
-        <!-- Disassembled / Source Inspector Box -->
-        <div id="files-preview-card" class="preview-card hidden">
+        <!-- Compact Selected File Actions (no cluttered inline code dump) -->
+        <div id="files-action-card" class="preview-card hidden">
           <div class="preview-header">
-            <span id="files-preview-title" class="preview-title">Código: —</span>
-            <span id="files-preview-badge" class="preview-tag">Código CLEO</span>
+            <span id="files-selected-title" class="preview-title">—</span>
+            <span id="files-selected-meta" class="file-card-size">0 B</span>
           </div>
-          <pre id="files-preview-code" class="preview-code"></pre>
           <div class="preview-actions">
-            <button id="btn-files-edit" class="btn-soft-sm" type="button">Editar en Editor</button>
-            <button id="btn-files-export" class="btn-outline-sm" type="button">Exportar binario</button>
-            <button id="btn-files-delete" class="btn-danger-sm" type="button">Eliminar</button>
+            <button id="btn-files-view-code" class="btn-primary-sm" type="button">Ver código</button>
+            <button id="btn-files-edit" class="btn-soft-sm" type="button">Editar</button>
+            <button id="btn-files-export" class="btn-outline-sm" type="button">Exportar</button>
+            <button id="btn-files-delete" class="btn-danger-sm" type="button">Borrar</button>
           </div>
         </div>
       </section>
@@ -255,13 +255,13 @@
         <div class="templates-header">
           <div class="gh-header-top">
             <h2 class="page-title">Sanny Builder en GitHub</h2>
-            <span id="gh-conn-badge" class="status-pill gh-pill-off">Sin conectar</span>
+            <button id="gh-conn-badge" class="status-pill gh-pill-off gh-badge-btn" type="button" title="Configurar o reemplazar API Key de GitHub">Sin conectar</button>
           </div>
           <p class="page-subtitle">Compila tu script usando Sanny Builder oficial en GitHub Actions y descarga el .csa o .csi aquí sin salir de la app.</p>
         </div>
 
-        <!-- GitHub Token / API Key Card -->
-        <div class="gh-card">
+        <!-- GitHub Token / API Key Card (auto-hides once connected) -->
+        <div id="gh-token-card" class="gh-card">
           <div class="gh-card-head">
             <span class="gh-card-title">API Key (Token de GitHub)</span>
             <span id="gh-repo-label" class="gh-repo-tag hidden"></span>
@@ -426,31 +426,73 @@
     </div>
   </div>
 
-  <!-- Modal: GitHub Sanny Builder Library -->
-  <div id="modal-sbl-github" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-sbl-title">
+  <!-- Modal: GitHub API Key / Token -->
+  <div id="modal-github-key" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-gh-title">
     <div class="modal-card">
-      <h3 id="modal-sbl-title" class="modal-title">Biblioteca Sanny Builder (GitHub)</h3>
-      <p class="modal-hint">Descarga el catálogo oficial de opcodes, clases y enumeraciones de <strong>sannybuilder/library</strong> (<code>sa_mobile.json</code> y <code>sa.json</code>) para compilar scripts completos sin conexión.</p>
+      <h3 id="modal-gh-title" class="modal-title">API Key de GitHub</h3>
+      <p class="modal-hint">Configura o reemplaza tu Personal Access Token de GitHub (scopes: <code>repo</code> y <code>workflow</code>) para compilar con Sanny Builder en GitHub Actions.</p>
 
-      <div id="sbl-error-banner" class="api-error-banner hidden"></div>
-
-      <div class="sbl-stats-box">
+      <div id="modal-gh-status-box" class="sbl-stats-box hidden" style="margin-bottom: 10px;">
         <div class="sbl-stat-row">
-          <span>Estado</span>
-          <strong id="sbl-status-summary">Biblioteca integrada (3,102 opcodes)</strong>
+          <span>Cuenta conectada</span>
+          <strong id="modal-gh-account">—</strong>
         </div>
         <div class="sbl-stat-row">
-          <span>Última sincronización</span>
-          <strong id="sbl-sync-date">Nunca</strong>
+          <span>Repositorio</span>
+          <strong id="modal-gh-repo">cleo-studio-sanny-builder</strong>
+        </div>
+      </div>
+
+      <div id="modal-gh-error" class="api-error-banner hidden"></div>
+
+      <div class="form-field">
+        <label for="modal-gh-token-input">Nuevo token de GitHub</label>
+        <div class="input-with-eye">
+          <input id="modal-gh-token-input" type="password" placeholder="ghp_... o github_pat_..." autocomplete="off" spellcheck="false" />
+          <button id="btn-modal-gh-toggle" class="eye-btn" type="button" aria-label="Mostrar u ocultar token de GitHub">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
         </div>
       </div>
 
       <div class="modal-actions-spread">
-        <button id="btn-sbl-clear" class="btn-danger-sm hidden" type="button">Restablecer</button>
+        <button id="btn-modal-gh-clear" class="btn-danger-sm hidden" type="button">Desconectar</button>
         <div class="modal-actions-right">
-          <button id="btn-sbl-cancel" class="btn-outline-sm" type="button">Cerrar</button>
-          <button id="btn-sbl-sync" class="btn-primary-sm" type="button">Sincronizar GitHub</button>
+          <button id="btn-modal-gh-cancel" class="btn-outline-sm" type="button">Cancelar</button>
+          <button id="btn-modal-gh-save" class="btn-primary-sm" type="button">Guardar token</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: View File Source Code -->
+  <div id="modal-code-viewer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="code-viewer-title">
+    <div class="modal-card modal-card-wide">
+      <div class="code-viewer-head">
+        <div class="file-card-name-group">
+          <span id="code-viewer-badge" class="ext-badge">.CSA</span>
+          <h3 id="code-viewer-title" class="modal-title code-viewer-title">archivo.csa</h3>
+        </div>
+      </div>
+      <pre id="code-viewer-body" class="code-viewer-pre"></pre>
+      <div class="modal-actions">
+        <button id="btn-viewer-close" class="btn-outline-sm" type="button">Cerrar</button>
+        <button id="btn-viewer-edit" class="btn-primary-sm" type="button">Editar en Editor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete File -->
+  <div id="modal-confirm-delete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+    <div class="modal-card">
+      <h3 id="confirm-delete-title" class="modal-title">¿Eliminar archivo?</h3>
+      <p id="confirm-delete-msg" class="modal-hint">¿Seguro que quieres borrar este archivo? Esta acción no se puede deshacer.</p>
+      <div class="modal-actions">
+        <button id="btn-confirm-delete-cancel" class="btn-outline-sm" type="button">Cancelar</button>
+        <button id="btn-confirm-delete-ok" class="btn-danger-sm" type="button">Sí, eliminar</button>
       </div>
     </div>
   </div>

@@ -113,8 +113,11 @@ class GitHubActionsCompiler {
                 )
             )
 
-            ensureRepositoryExists(cleanToken, owner, repoName)
-            ensureWorkflowExists(cleanToken, owner, repoName)
+            val defaultBranch = ensureRepositoryExists(cleanToken, owner, repoName)
+            val workflowUpdated = ensureWorkflowExists(cleanToken, owner, repoName)
+            if (workflowUpdated) {
+                delay(1500L)
+            }
 
             val fmt = if (requestedFormat.equals("csi", ignoreCase = true)) "csi" else "csa"
             val sanitizedBase = requestedFileName
@@ -124,19 +127,20 @@ class GitHubActionsCompiler {
                 .trim('_')
                 .ifEmpty { "cleo_mod" }
             val finalOutputName = "$sanitizedBase.$fmt"
-            val stamp = System.currentTimeMillis()
-            val remoteSourcePath = "src/b_$stamp/$finalOutputName.txt"
+            val buildTag = "cs_${System.currentTimeMillis()}"
 
             onProgress(
                 GitHubBuildProgress(
                     stage = "uploading",
                     title = "Subiendo código a GitHub",
-                    detail = "Enviando $finalOutputName para compilar con Sanny Builder...",
+                    detail = "Actualizando archivo único para compilar $finalOutputName...",
                     percent = 36
                 )
             )
 
-            val commitSha = pushSourceFile(cleanToken, owner, repoName, remoteSourcePath, sourceCode, finalOutputName)
+            upsertSingleSourceFile(cleanToken, owner, repoName, sourceCode, finalOutputName)
+            cleanupLegacyBuildFolders(cleanToken, owner, repoName)
+            dispatchWorkflow(cleanToken, owner, repoName, defaultBranch, finalOutputName, buildTag)
 
             onProgress(
                 GitHubBuildProgress(
@@ -157,13 +161,13 @@ class GitHubActionsCompiler {
 
                 val runsRes = apiRequest(
                     "GET",
-                    "$API_BASE/repos/$owner/$repoName/actions/runs?head_sha=$commitSha&per_page=5",
+                    "$API_BASE/repos/$owner/$repoName/actions/workflows/$WORKFLOW_FILE_NAME/runs?event=workflow_dispatch&per_page=10",
                     cleanToken
                 )
                 if (runsRes.code in 200..299) {
                     val runsArr = JSONObject(runsRes.body).optJSONArray("workflow_runs")
                     if (runsArr != null && runsArr.length() > 0) {
-                        val runObj = runsArr.getJSONObject(0)
+                        val runObj = findMatchingRun(runsArr, buildTag) ?: continue
                         runId = runObj.optLong("id", -1L)
                         runUrl = runObj.optString("html_url", runUrl)
                         val status = runObj.optString("status", "")
@@ -207,11 +211,28 @@ class GitHubActionsCompiler {
                     stage = "downloading",
                     title = if (conclusion == "success") "Descargando .$fmt compilado" else "Obteniendo registro de errores",
                     detail = "Extrayendo resultado desde GitHub Actions...",
-                    percent = 92
+                    percent = 90
                 )
             )
 
             val artifactResult = downloadOutputArtifact(cleanToken, owner, repoName, runId, finalOutputName)
+
+            onProgress(
+                GitHubBuildProgress(
+                    stage = "cleaning",
+                    title = "Limpiando repositorio y Actions",
+                    detail = "Eliminando artefactos temporales y compilaciones anteriores...",
+                    percent = 96
+                )
+            )
+
+            cleanupRunArtifactsAndOldRuns(
+                token = cleanToken,
+                owner = owner,
+                repo = repoName,
+                currentRunId = runId,
+                artifactId = artifactResult.artifactId
+            )
 
             if (conclusion == "success" && artifactResult.binaryBytes != null && artifactResult.binaryBytes.isNotEmpty()) {
                 val b64 = Base64.encodeToString(artifactResult.binaryBytes, Base64.NO_WRAP)
@@ -243,9 +264,13 @@ class GitHubActionsCompiler {
         }
     }
 
-    private fun ensureRepositoryExists(token: String, owner: String, repo: String) {
+    private fun ensureRepositoryExists(token: String, owner: String, repo: String): String {
         val check = apiRequest("GET", "$API_BASE/repos/$owner/$repo", token)
-        if (check.code in 200..299) return
+        if (check.code in 200..299) {
+            return runCatching {
+                JSONObject(check.body).optString("default_branch", "main").ifBlank { "main" }
+            }.getOrDefault("main")
+        }
         if (check.code != 404) {
             throw IllegalStateException("No se pudo acceder al repo $owner/$repo: ${extractGitHubMessage(check.body)}")
         }
@@ -263,12 +288,16 @@ class GitHubActionsCompiler {
                 "No se pudo crear el repositorio automático (verifica scope 'repo'): ${extractGitHubMessage(createRes.body)}"
             )
         }
+        val branch = runCatching {
+            JSONObject(createRes.body).optString("default_branch", "main").ifBlank { "main" }
+        }.getOrDefault("main")
         // Brief pause for GitHub git backend initialization after auto_init
         Thread.sleep(1500)
+        return branch
     }
 
-    private fun ensureWorkflowExists(token: String, owner: String, repo: String) {
-        val path = ".github/workflows/compile-cleo.yml"
+    private fun ensureWorkflowExists(token: String, owner: String, repo: String): Boolean {
+        val path = ".github/workflows/$WORKFLOW_FILE_NAME"
         val getRes = apiRequest("GET", "$API_BASE/repos/$owner/$repo/contents/$path", token)
         var existingSha: String? = null
         if (getRes.code in 200..299) {
@@ -279,7 +308,7 @@ class GitHubActionsCompiler {
                 String(Base64.decode(b64, Base64.DEFAULT), Charsets.UTF_8)
             }.getOrDefault("")
             if (decoded.contains(WORKFLOW_VERSION_MARKER)) {
-                return
+                return false
             }
         } else if (getRes.code != 404) {
             throw IllegalStateException(
@@ -289,7 +318,7 @@ class GitHubActionsCompiler {
 
         val encodedYaml = Base64.encodeToString(WORKFLOW_YAML.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val putBody = JSONObject().apply {
-            put("message", "Configure CLEO Studio Sanny Builder workflow")
+            put("message", "Configure CLEO Studio Sanny Builder workflow v2")
             put("content", encodedYaml)
             if (!existingSha.isNullOrEmpty()) {
                 put("sha", existingSha)
@@ -302,31 +331,146 @@ class GitHubActionsCompiler {
                 "No se pudo configurar GitHub Actions (verifica scope 'workflow' en tu token): ${extractGitHubMessage(putRes.body)}"
             )
         }
+        return true
     }
 
-    private fun pushSourceFile(
+    private fun upsertSingleSourceFile(
         token: String,
         owner: String,
         repo: String,
-        remotePath: String,
         sourceCode: String,
         displayName: String
-    ): String {
+    ) {
+        var existingSha: String? = null
+        val getRes = runCatching {
+            apiRequest("GET", "$API_BASE/repos/$owner/$repo/contents/$FIXED_SOURCE_PATH", token)
+        }.getOrNull()
+
+        if (getRes != null && getRes.code in 200..299) {
+            val obj = JSONObject(getRes.body)
+            existingSha = obj.optString("sha", "")
+            val currentB64 = obj.optString("content", "").replace("\n", "")
+            val currentText = runCatching {
+                String(Base64.decode(currentB64, Base64.DEFAULT), Charsets.UTF_8)
+            }.getOrNull()
+            if (currentText == sourceCode) {
+                return
+            }
+        }
+
         val encodedSrc = Base64.encodeToString(sourceCode.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val body = JSONObject().apply {
-            put("message", "Compile $displayName via CLEO Studio")
+            put("message", "Update $FIXED_SOURCE_PATH for $displayName")
             put("content", encodedSrc)
+            if (!existingSha.isNullOrEmpty()) {
+                put("sha", existingSha)
+            }
         }.toString()
 
-        val res = apiRequest("PUT", "$API_BASE/repos/$owner/$repo/contents/$remotePath", token, body)
+        val res = apiRequest("PUT", "$API_BASE/repos/$owner/$repo/contents/$FIXED_SOURCE_PATH", token, body)
         if (res.code !in 200..299) {
-            throw IllegalStateException("No se pudo subir el código a GitHub: ${extractGitHubMessage(res.body)}")
+            throw IllegalStateException("No se pudo actualizar el archivo fuente en GitHub: ${extractGitHubMessage(res.body)}")
         }
-        val commitSha = JSONObject(res.body).optJSONObject("commit")?.optString("sha", "").orEmpty()
-        if (commitSha.isEmpty()) {
-            throw IllegalStateException("GitHub no devolvió el SHA del commit creado.")
+    }
+
+    private fun cleanupLegacyBuildFolders(token: String, owner: String, repo: String) {
+        runCatching {
+            val srcRes = apiRequest("GET", "$API_BASE/repos/$owner/$repo/contents/src", token)
+            if (srcRes.code !in 200..299) return
+            val items = JSONArray(srcRes.body)
+            var cleaned = 0
+            for (i in 0 until items.length()) {
+                if (cleaned >= 6) break
+                val item = items.getJSONObject(i)
+                val type = item.optString("type", "")
+                val name = item.optString("name", "")
+                val path = item.optString("path", "")
+                if (type == "dir" && name.startsWith("b_") && path.isNotEmpty()) {
+                    val dirRes = apiRequest("GET", "$API_BASE/repos/$owner/$repo/contents/$path", token)
+                    if (dirRes.code in 200..299) {
+                        val children = JSONArray(dirRes.body)
+                        for (j in 0 until children.length()) {
+                            val child = children.getJSONObject(j)
+                            val childPath = child.optString("path", "")
+                            val childSha = child.optString("sha", "")
+                            if (childPath.isNotEmpty() && childSha.isNotEmpty()) {
+                                val delBody = JSONObject().apply {
+                                    put("message", "Cleanup legacy build folder $name")
+                                    put("sha", childSha)
+                                }.toString()
+                                apiRequest("DELETE", "$API_BASE/repos/$owner/$repo/contents/$childPath", token, delBody)
+                                cleaned++
+                            }
+                        }
+                    }
+                }
+            }
         }
-        return commitSha
+    }
+
+    private fun dispatchWorkflow(
+        token: String,
+        owner: String,
+        repo: String,
+        branch: String,
+        outputName: String,
+        buildTag: String
+    ) {
+        val body = JSONObject().apply {
+            put("ref", branch)
+            put("inputs", JSONObject().apply {
+                put("output_name", outputName)
+                put("build_tag", buildTag)
+            })
+        }.toString()
+
+        val res = apiRequest(
+            "POST",
+            "$API_BASE/repos/$owner/$repo/actions/workflows/$WORKFLOW_FILE_NAME/dispatches",
+            token,
+            body
+        )
+        if (res.code !in 200..299) {
+            throw IllegalStateException("No se pudo iniciar GitHub Actions: ${extractGitHubMessage(res.body)}")
+        }
+    }
+
+    private fun findMatchingRun(runsArr: JSONArray, buildTag: String): JSONObject? {
+        for (i in 0 until runsArr.length()) {
+            val runObj = runsArr.getJSONObject(i)
+            if (runObj.optString("name", "").contains(buildTag)) {
+                return runObj
+            }
+        }
+        return null
+    }
+
+    private fun cleanupRunArtifactsAndOldRuns(
+        token: String,
+        owner: String,
+        repo: String,
+        currentRunId: Long,
+        artifactId: Long
+    ) {
+        if (artifactId > 0L) {
+            runCatching {
+                apiRequest("DELETE", "$API_BASE/repos/$owner/$repo/actions/artifacts/$artifactId", token)
+            }
+        }
+
+        runCatching {
+            val listRes = apiRequest("GET", "$API_BASE/repos/$owner/$repo/actions/runs?per_page=30", token)
+            if (listRes.code !in 200..299) return
+            val runs = JSONObject(listRes.body).optJSONArray("workflow_runs") ?: return
+            for (i in 0 until runs.length()) {
+                val r = runs.getJSONObject(i)
+                val id = r.optLong("id", -1L)
+                val status = r.optString("status", "")
+                if (id > 0L && id != currentRunId && status == "completed") {
+                    apiRequest("DELETE", "$API_BASE/repos/$owner/$repo/actions/runs/$id", token)
+                }
+            }
+        }
     }
 
     private fun fetchActiveStepName(token: String, owner: String, repo: String, runId: Long): String? {
@@ -353,6 +497,7 @@ class GitHubActionsCompiler {
     }
 
     private data class ArtifactDownloadResult(
+        val artifactId: Long,
         val binaryName: String?,
         val binaryBytes: ByteArray?,
         val compileLog: String
@@ -367,20 +512,21 @@ class GitHubActionsCompiler {
     ): ArtifactDownloadResult {
         val listRes = apiRequest("GET", "$API_BASE/repos/$owner/$repo/actions/runs/$runId/artifacts", token)
         if (listRes.code !in 200..299) {
-            return ArtifactDownloadResult(null, null, "")
+            return ArtifactDownloadResult(-1L, null, null, "")
         }
         val artifacts = JSONObject(listRes.body).optJSONArray("artifacts") ?: JSONArray()
         if (artifacts.length() == 0) {
-            return ArtifactDownloadResult(null, null, "")
+            return ArtifactDownloadResult(-1L, null, null, "")
         }
         val artifactObj = artifacts.getJSONObject(0)
+        val artifactId = artifactObj.optLong("id", -1L)
         val zipUrl = artifactObj.optString("archive_download_url", "")
         if (zipUrl.isEmpty()) {
-            return ArtifactDownloadResult(null, null, "")
+            return ArtifactDownloadResult(artifactId, null, null, "")
         }
 
         val zipBytes = downloadBytesWithGitHubRedirect(zipUrl, token)
-            ?: return ArtifactDownloadResult(null, null, "")
+            ?: return ArtifactDownloadResult(artifactId, null, null, "")
 
         var foundName: String? = null
         var foundBytes: ByteArray? = null
@@ -414,7 +560,7 @@ class GitHubActionsCompiler {
             }
         }
 
-        return ArtifactDownloadResult(foundName, foundBytes, logBuilder.toString())
+        return ArtifactDownloadResult(artifactId, foundName, foundBytes, logBuilder.toString())
     }
 
     private fun downloadBytesWithGitHubRedirect(initialUrl: String, token: String): ByteArray? {
@@ -498,15 +644,28 @@ class GitHubActionsCompiler {
     companion object {
         private const val API_BASE = "https://api.github.com"
         const val DEFAULT_REPO_NAME = "cleo-studio-sanny-builder"
-        private const val WORKFLOW_VERSION_MARKER = "# cleo-studio-workflow-v1"
+        private const val WORKFLOW_FILE_NAME = "compile-cleo.yml"
+        private const val FIXED_SOURCE_PATH = "src/current_cleo.txt"
+        private const val WORKFLOW_VERSION_MARKER = "# cleo-studio-workflow-v2"
 
         private val WORKFLOW_YAML = """
             $WORKFLOW_VERSION_MARKER
             name: Compile CLEO with Sanny Builder
+            run-name: "CLEO Compile ${'$'}{{ inputs.output_name }} [${'$'}{{ inputs.build_tag }}]"
             on:
-              push:
-                paths:
-                  - 'src/**'
+              workflow_dispatch:
+                inputs:
+                  output_name:
+                    description: 'Target compiled filename (.csa or .csi)'
+                    required: true
+                    default: 'cleo_mod.csa'
+                  build_tag:
+                    description: 'Unique build correlation tag'
+                    required: false
+                    default: ''
+            concurrency:
+              group: cleo-studio-compile
+              cancel-in-progress: true
             jobs:
               compile:
                 runs-on: windows-latest
@@ -514,7 +673,7 @@ class GitHubActionsCompiler {
                   - name: Checkout scripts
                     uses: actions/checkout@v4
                     with:
-                      fetch-depth: 2
+                      fetch-depth: 1
 
                   - name: Install Sanny Builder
                     shell: pwsh
@@ -538,20 +697,19 @@ class GitHubActionsCompiler {
 
                   - name: Compile CLEO Script
                     shell: pwsh
+                    env:
+                      TARGET_OUTPUT: ${'$'}{{ inputs.output_name }}
                     run: |
                       New-Item -ItemType Directory -Force -Path 'out' | Out-Null
-                      ${'$'}changed = git diff-tree --no-commit-id --name-only -r ${'$'}env:GITHUB_SHA | Where-Object { ${'$'}_ -match '^src/.*\.txt$' } | Select-Object -First 1
-                      if (-not ${'$'}changed) {
-                        ${'$'}changed = Get-ChildItem -Path 'src' -Recurse -Filter '*.txt' | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
-                      }
-                      if (-not ${'$'}changed) {
-                        'No source script found in src/.' | Out-File 'out\compile.log' -Encoding utf8
+                      ${'$'}inRel = '$FIXED_SOURCE_PATH'
+                      if (-not (Test-Path ${'$'}inRel)) {
+                        'No source script found at src/current_cleo.txt.' | Out-File 'out\compile.log' -Encoding utf8
                         exit 1
                       }
-                      ${'$'}base = [System.IO.Path]::GetFileNameWithoutExtension(${'$'}changed)
-                      ${'$'}outName = if (${'$'}base -match '\.(csa|csi)$') { ${'$'}base } else { "${'$'}base.csa" }
-                      ${'$'}inAbs = (Resolve-Path ${'$'}changed).Path
-                      ${'$'}outAbs = Join-Path (Resolve-Path 'out').Path ${'$'}outName
+                      ${'$'}safeName = [System.IO.Path]::GetFileName(${'$'}env:TARGET_OUTPUT)
+                      if (-not (${'$'}safeName -match '\.(csa|csi|cs)$')) { ${'$'}safeName = 'cleo_mod.csa' }
+                      ${'$'}inAbs = (Resolve-Path ${'$'}inRel).Path
+                      ${'$'}outAbs = Join-Path (Resolve-Path 'out').Path ${'$'}safeName
 
                       & 'C:\SannyBuilder\sanny.exe' --no-splash --game sa_mobile --compile ${'$'}inAbs ${'$'}outAbs | Out-File 'out\sanny_stdout.txt' -Encoding utf8
                       ${'$'}code = ${'$'}LASTEXITCODE
@@ -570,7 +728,7 @@ class GitHubActionsCompiler {
                     with:
                       name: cleo-output
                       path: out/
-                      retention-days: 3
+                      retention-days: 1
         """.trimIndent() + "\n"
     }
 }
