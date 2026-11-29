@@ -1,6 +1,6 @@
 {
-  "summary":  "Plan de implementacion para evitar acumulacion de archivos y compilaciones en GitHub Actions (usando un unico archivo fuente fijo, control de concurrencia y limpieza automatica de artefactos y ejecuciones anteriores) y actualizar el identificador de aplicacion Android a com.cleostudio.kzmpxq.",
-  "updatedAt":  "2026-11-28T19:48:58.122433045Z",
+  "summary":  "Plan de implementacion para unificar la configuracion superior en un boton de tuerca (tema, API keys y reinicio de repositorio GitHub con confirmacion), corregir el icono de ojo abierto/cerrado al ocultar claves, mostrar mensajes claros cuando falta conexion a internet en GitHub y mostrar .TXT por defecto hasta detectar la directiva CLEO en la pestana GitHub.",
+  "updatedAt":  "2026-11-29T15:25:53.338489248Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

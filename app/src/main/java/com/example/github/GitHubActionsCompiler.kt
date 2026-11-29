@@ -11,9 +11,16 @@ import java.io.BufferedReader
 import java.io.ByteArrayInputStream
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.NoRouteToHostException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import java.net.UnknownServiceException
 import java.util.zip.ZipInputStream
+import javax.net.ssl.SSLException
 
 sealed class GitHubTokenCheck {
     data class Valid(val username: String) : GitHubTokenCheck()
@@ -45,6 +52,11 @@ sealed class GitHubBuildOutcome {
     ) : GitHubBuildOutcome()
 }
 
+sealed class GitHubRepoResetOutcome {
+    data class Success(val owner: String, val repo: String) : GitHubRepoResetOutcome()
+    data class Failure(val message: String) : GitHubRepoResetOutcome()
+}
+
 class GitHubActionsCompiler {
 
     suspend fun validateToken(rawToken: String): GitHubTokenCheck = withContext(Dispatchers.IO) {
@@ -69,7 +81,79 @@ class GitHubActionsCompiler {
             }
             GitHubTokenCheck.Valid(login)
         } catch (e: Exception) {
-            GitHubTokenCheck.Invalid("No se pudo conectar con GitHub: ${e.message ?: "error de red"}")
+            if (isOfflineOrNetworkError(e)) {
+                GitHubTokenCheck.Invalid("Necesitas conexión a internet para validar y guardar tu API Key de GitHub.")
+            } else {
+                GitHubTokenCheck.Invalid("No se pudo conectar con GitHub: ${e.message ?: "error de red"}")
+            }
+        }
+    }
+
+    suspend fun recreateRepository(
+        token: String,
+        repoName: String = DEFAULT_REPO_NAME
+    ): GitHubRepoResetOutcome = withContext(Dispatchers.IO) {
+        try {
+            val cleanToken = token.trim()
+            if (cleanToken.isEmpty()) {
+                return@withContext GitHubRepoResetOutcome.Failure("Primero guarda tu API Key (Token) de GitHub.")
+            }
+            val owner = when (val check = validateToken(cleanToken)) {
+                is GitHubTokenCheck.Valid -> check.username
+                is GitHubTokenCheck.Invalid -> return@withContext GitHubRepoResetOutcome.Failure(check.message)
+            }
+
+            val existing = apiRequest("GET", "$API_BASE/repos/$owner/$repoName", cleanToken)
+            if (existing.code in 200..299) {
+                val delRes = apiRequest("DELETE", "$API_BASE/repos/$owner/$repoName", cleanToken)
+                if (delRes.code == 403 || delRes.code == 404) {
+                    if (delRes.code == 403) {
+                        return@withContext GitHubRepoResetOutcome.Failure(
+                            "Tu token de GitHub no tiene permiso para eliminar repositorios. Activa el scope 'delete_repo' en tu token e inténtalo de nuevo."
+                        )
+                    }
+                } else if (delRes.code !in 200..299) {
+                    return@withContext GitHubRepoResetOutcome.Failure(
+                        "No se pudo eliminar el repositorio actual (HTTP ${delRes.code}): ${extractGitHubMessage(delRes.body)}"
+                    )
+                }
+                delay(1600L)
+            } else if (existing.code != 404) {
+                return@withContext GitHubRepoResetOutcome.Failure(
+                    "No se pudo consultar el repositorio en GitHub: ${extractGitHubMessage(existing.body)}"
+                )
+            }
+
+            var created = false
+            var lastError: Exception? = null
+            for (attempt in 1..2) {
+                try {
+                    ensureRepositoryExists(cleanToken, owner, repoName)
+                    created = true
+                    break
+                } catch (e: Exception) {
+                    lastError = e
+                    if (attempt == 1) delay(1500L)
+                }
+            }
+            if (!created) {
+                throw lastError ?: IllegalStateException("No se pudo crear el repositorio nuevo en GitHub.")
+            }
+
+            ensureWorkflowExists(cleanToken, owner, repoName)
+            GitHubRepoResetOutcome.Success(owner, repoName)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            if (isOfflineOrNetworkError(e)) {
+                GitHubRepoResetOutcome.Failure(
+                    "Necesitas conexión a internet para eliminar y recrear el repositorio en GitHub."
+                )
+            } else {
+                GitHubRepoResetOutcome.Failure(
+                    e.message ?: "No se pudo recrear el repositorio en GitHub."
+                )
+            }
         }
     }
 
@@ -258,9 +342,15 @@ class GitHubActionsCompiler {
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: Exception) {
-            GitHubBuildOutcome.Failure(
-                message = e.message ?: "Error inesperado durante la compilación en GitHub."
-            )
+            if (isOfflineOrNetworkError(e)) {
+                GitHubBuildOutcome.Failure(
+                    message = "Sin conexión a internet. Conéctate a Wi-Fi o datos móviles para subir el código y compilar en GitHub."
+                )
+            } else {
+                GitHubBuildOutcome.Failure(
+                    message = e.message ?: "Error inesperado durante la compilación en GitHub."
+                )
+            }
         }
     }
 
@@ -639,6 +729,26 @@ class GitHubActionsCompiler {
         return runCatching {
             JSONObject(rawBody).optString("message", rawBody)
         }.getOrDefault(rawBody).take(220)
+    }
+
+    private fun isOfflineOrNetworkError(err: Throwable?): Boolean {
+        var cur = err
+        var depth = 0
+        while (cur != null && depth < 6) {
+            if (cur is UnknownHostException ||
+                cur is ConnectException ||
+                cur is NoRouteToHostException ||
+                cur is SocketException ||
+                cur is SocketTimeoutException ||
+                cur is SSLException ||
+                cur is UnknownServiceException
+            ) {
+                return true
+            }
+            cur = cur.cause
+            depth++
+        }
+        return false
     }
 
     companion object {

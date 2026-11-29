@@ -25,33 +25,11 @@
       </div>
 
       <div class="header-actions">
-        <button id="btn-github-key" class="key-pill" type="button" aria-label="Configurar o reemplazar API Key de GitHub" title="API Key de GitHub">
+        <button id="btn-settings" class="settings-gear-btn" type="button" aria-label="Abrir configuración" title="Configuración">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          <span id="github-key-dot" class="key-dot" aria-hidden="true"></span>
-        </button>
-
-        <button id="btn-api-key" class="key-pill" type="button" aria-label="Configurar API Key de Google AI Studio" title="API Key de Google AI Studio">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
-          </svg>
-          <span id="api-key-dot" class="key-dot" aria-hidden="true"></span>
-        </button>
-
-        <button id="btn-theme-toggle" class="theme-pill" type="button" aria-label="Cambiar tema claro u oscuro">
-          <span class="sun-glyph" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-          </span>
-          <span class="pill-sep">/</span>
-          <span class="moon-glyph" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
-            </svg>
-          </span>
         </button>
       </div>
     </header>
@@ -271,10 +249,10 @@
             <label for="gh-token-input">Personal Access Token (scopes: <code>repo</code> y <code>workflow</code>)</label>
             <div class="input-with-eye">
               <input id="gh-token-input" type="password" placeholder="ghp_... o github_pat_..." autocomplete="off" spellcheck="false" />
-              <button id="btn-gh-toggle-token" class="eye-btn" type="button" aria-label="Mostrar u ocultar token de GitHub">
+              <button id="btn-gh-toggle-token" class="eye-btn" type="button" aria-label="Mostrar token de GitHub">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
               </button>
             </div>
@@ -330,7 +308,7 @@
           </div>
           <div class="gh-file-row">
             <input id="gh-filename-input" class="gh-filename-input" type="text" placeholder="mi_script_cleo" autocomplete="off" spellcheck="false" />
-            <span id="gh-format-badge" class="format-badge-pill">.CSA</span>
+            <span id="gh-format-badge" class="format-badge-pill" title="Empieza en .txt y cambia a .csa o .csi al detectar {$CLEO}">.TXT</span>
           </div>
           <textarea
             id="gh-code-textarea"
@@ -407,10 +385,10 @@
         <label for="api-key-input">Clave API (Gemini)</label>
         <div class="input-with-eye">
           <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
-          <button id="btn-toggle-key-vis" class="eye-btn" type="button" aria-label="Mostrar u ocultar clave">
+          <button id="btn-toggle-key-vis" class="eye-btn" type="button" aria-label="Mostrar clave">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
             </svg>
           </button>
         </div>
@@ -449,10 +427,10 @@
         <label for="modal-gh-token-input">Nuevo token de GitHub</label>
         <div class="input-with-eye">
           <input id="modal-gh-token-input" type="password" placeholder="ghp_... o github_pat_..." autocomplete="off" spellcheck="false" />
-          <button id="btn-modal-gh-toggle" class="eye-btn" type="button" aria-label="Mostrar u ocultar token de GitHub">
+          <button id="btn-modal-gh-toggle" class="eye-btn" type="button" aria-label="Mostrar token de GitHub">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
             </svg>
           </button>
         </div>
@@ -493,6 +471,67 @@
       <div class="modal-actions">
         <button id="btn-confirm-delete-cancel" class="btn-outline-sm" type="button">Cancelar</button>
         <button id="btn-confirm-delete-ok" class="btn-danger-sm" type="button">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Unified Settings -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal-card">
+      <h3 id="modal-settings-title" class="modal-title">Configuración</h3>
+
+      <div class="settings-section">
+        <span class="settings-label">Apariencia</span>
+        <div class="segmented-bar" role="tablist" aria-label="Tema de la aplicación">
+          <button id="btn-set-theme-light" class="seg-btn active" type="button">Claro</button>
+          <button id="btn-set-theme-dark" class="seg-btn" type="button">Oscuro</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <span class="settings-label">Claves API</span>
+        <div class="settings-row-card">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Google AI Studio</strong>
+            <span id="settings-ai-status" class="settings-row-sub">Sin configurar</span>
+          </div>
+          <button id="btn-settings-ai-key" class="btn-soft-sm" type="button">Configurar</button>
+        </div>
+        <div class="settings-row-card">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">GitHub Actions</strong>
+            <span id="settings-gh-status" class="settings-row-sub">Sin conectar</span>
+          </div>
+          <button id="btn-settings-gh-key" class="btn-soft-sm" type="button">Configurar</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <span class="settings-label">Repositorio automático de GitHub</span>
+        <div class="settings-repo-box">
+          <div class="settings-row-info">
+            <strong id="settings-repo-name" class="settings-row-title">cleo-studio-sanny-builder</strong>
+            <span class="settings-row-sub">Si el repositorio se dañó o falla el workflow, elimínalo y créalo nuevo con el mismo nombre. Requiere internet y scope <code>delete_repo</code>.</span>
+          </div>
+          <div id="settings-repo-error" class="api-error-banner hidden" style="margin: 8px 0 0;"></div>
+          <button id="btn-settings-reset-repo" class="btn-danger-sm settings-reset-btn" type="button">Eliminar y crear repo nuevo</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-settings-close" class="btn-outline-sm" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Reset GitHub Repo -->
+  <div id="modal-confirm-reset-repo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-reset-repo-title">
+    <div class="modal-card">
+      <h3 id="confirm-reset-repo-title" class="modal-title">¿Reiniciar repositorio?</h3>
+      <p id="confirm-reset-repo-msg" class="modal-hint">Se eliminará el repositorio en GitHub y se creará uno nuevo vacío con el mismo nombre y Sanny Builder configurado.</p>
+      <div class="modal-actions">
+        <button id="btn-reset-repo-cancel" class="btn-outline-sm" type="button">Cancelar</button>
+        <button id="btn-reset-repo-ok" class="btn-danger-sm" type="button">Sí, eliminar y crear</button>
       </div>
     </div>
   </div>

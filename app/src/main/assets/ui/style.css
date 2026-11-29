@@ -165,89 +165,29 @@ body {
   gap: 8px;
 }
 
-.key-pill {
-  position: relative;
+.settings-gear-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 34px;
-  border-radius: 999px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   background: var(--bg-pill-track);
   border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.key-pill:active {
-  transform: scale(0.94);
-}
-
-.key-pill svg {
-  width: 15px;
-  height: 15px;
-}
-
-.key-dot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  opacity: 0.45;
-}
-
-.key-dot.configured {
-  background: #16a34a;
-  opacity: 1;
-}
-
-.theme-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--bg-pill-track);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   cursor: pointer;
   transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.18s ease;
 }
 
-.theme-pill:active {
-  transform: scale(0.95);
+.settings-gear-btn:active {
+  transform: scale(0.93) rotate(18deg);
+  background: var(--accent-soft);
 }
 
-.theme-pill svg {
-  width: 15px;
-  height: 15px;
+.settings-gear-btn svg {
+  width: 20px;
+  height: 20px;
   display: block;
-}
-
-.sun-glyph {
-  color: #d97706;
-}
-
-.moon-glyph {
-  color: var(--text-secondary);
-}
-
-html[data-theme="dark"] .sun-glyph {
-  color: var(--text-muted);
-}
-
-html[data-theme="dark"] .moon-glyph {
-  color: #facc15;
-}
-
-.pill-sep {
-  font-size: 12px;
-  opacity: 0.5;
 }
 
 /* Main Scrollable Area */
@@ -1619,6 +1559,67 @@ html[data-theme="dark"] .moon-glyph {
   color: var(--text-primary);
   font-weight: 700;
   text-align: right;
+}
+
+/* Unified Settings Modal */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.settings-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.settings-row-card,
+.settings-repo-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.settings-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-row-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.settings-row-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.settings-row-sub.ok {
+  color: var(--accent-soft-text);
+  font-weight: 600;
+}
+
+.settings-reset-btn {
+  margin-top: 10px;
+  width: 100%;
 }
 
 /* Toast */

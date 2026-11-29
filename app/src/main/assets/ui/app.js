@@ -57,6 +57,9 @@
   const LARGE_CODE_CHAR_LIMIT = 10000;
   const LARGE_CODE_LINE_LIMIT = 260;
 
+  const EYE_CLOSED_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+  const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+
   const state = {
     theme: 'light',
     hasApiKey: false,
@@ -65,6 +68,7 @@
     pendingAiFixAfterKey: false,
     hasGitHubToken: false,
     isGitHubTokenSaving: false,
+    isRepoResetting: false,
     githubOwner: '',
     githubRepo: 'cleo-studio-sanny-builder',
     isGitHubCompiling: false,
@@ -83,11 +87,7 @@
 
   const dom = {
     html: document.documentElement,
-    btnGithubKey: document.getElementById('btn-github-key'),
-    githubKeyDot: document.getElementById('github-key-dot'),
-    btnApiKey: document.getElementById('btn-api-key'),
-    apiKeyDot: document.getElementById('api-key-dot'),
-    themeToggle: document.getElementById('btn-theme-toggle'),
+    btnSettings: document.getElementById('btn-settings'),
     navItems: Array.from(document.querySelectorAll('.nav-item')),
     views: {
       editor: document.getElementById('view-editor'),
@@ -197,6 +197,21 @@
     confirmDeleteMsg: document.getElementById('confirm-delete-msg'),
     btnConfirmDeleteCancel: document.getElementById('btn-confirm-delete-cancel'),
     btnConfirmDeleteOk: document.getElementById('btn-confirm-delete-ok'),
+    modalSettings: document.getElementById('modal-settings'),
+    btnSetThemeLight: document.getElementById('btn-set-theme-light'),
+    btnSetThemeDark: document.getElementById('btn-set-theme-dark'),
+    settingsAiStatus: document.getElementById('settings-ai-status'),
+    btnSettingsAiKey: document.getElementById('btn-settings-ai-key'),
+    settingsGhStatus: document.getElementById('settings-gh-status'),
+    btnSettingsGhKey: document.getElementById('btn-settings-gh-key'),
+    settingsRepoName: document.getElementById('settings-repo-name'),
+    settingsRepoError: document.getElementById('settings-repo-error'),
+    btnSettingsResetRepo: document.getElementById('btn-settings-reset-repo'),
+    btnSettingsClose: document.getElementById('btn-settings-close'),
+    modalConfirmResetRepo: document.getElementById('modal-confirm-reset-repo'),
+    confirmResetRepoMsg: document.getElementById('confirm-reset-repo-msg'),
+    btnResetRepoCancel: document.getElementById('btn-reset-repo-cancel'),
+    btnResetRepoOk: document.getElementById('btn-reset-repo-ok'),
     toastBanner: document.getElementById('toast-banner')
   };
 
@@ -413,8 +428,51 @@
     }
   }
 
+  function syncEyeButtonState(inputEl, btnEl) {
+    if (!inputEl || !btnEl) return;
+    const isHidden = inputEl.type === 'password';
+    btnEl.innerHTML = isHidden ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+    btnEl.setAttribute('aria-label', isHidden ? 'Mostrar clave' : 'Ocultar clave');
+  }
+
+  function updateSettingsModalUi() {
+    if (!dom.modalSettings) return;
+    if (dom.btnSetThemeLight) dom.btnSetThemeLight.classList.toggle('active', state.theme === 'light');
+    if (dom.btnSetThemeDark) dom.btnSetThemeDark.classList.toggle('active', state.theme === 'dark');
+
+    if (dom.settingsAiStatus) {
+      dom.settingsAiStatus.textContent = state.hasApiKey ? 'Configurada' : 'Sin configurar';
+      dom.settingsAiStatus.className = 'settings-row-sub' + (state.hasApiKey ? ' ok' : '');
+    }
+    if (dom.btnSettingsAiKey) {
+      dom.btnSettingsAiKey.textContent = state.hasApiKey ? 'Editar' : 'Configurar';
+    }
+
+    if (dom.settingsGhStatus) {
+      dom.settingsGhStatus.textContent = state.hasGitHubToken
+        ? (state.githubOwner ? '@' + state.githubOwner : 'Conectado')
+        : 'Sin conectar';
+      dom.settingsGhStatus.className = 'settings-row-sub' + (state.hasGitHubToken ? ' ok' : '');
+    }
+    if (dom.btnSettingsGhKey) {
+      dom.btnSettingsGhKey.textContent = state.hasGitHubToken ? 'Reemplazar' : 'Configurar';
+    }
+
+    if (dom.settingsRepoName) {
+      dom.settingsRepoName.textContent = state.githubOwner
+        ? `${state.githubOwner}/${state.githubRepo}`
+        : state.githubRepo;
+    }
+    if (dom.btnSettingsResetRepo) {
+      dom.btnSettingsResetRepo.disabled = state.isRepoResetting || !state.hasGitHubToken;
+      dom.btnSettingsResetRepo.textContent = state.isRepoResetting
+        ? 'Eliminando y creando repo...'
+        : 'Eliminar y crear repo nuevo';
+    }
+  }
+
   function updateApiKeyIndicator() {
-    dom.apiKeyDot.classList.toggle('configured', state.hasApiKey);
+    updateSettingsModalUi();
   }
 
   function rebuildDynamicKeywords() {
@@ -439,6 +497,7 @@
   function applyTheme(theme, persist) {
     state.theme = theme === 'dark' ? 'dark' : 'light';
     dom.html.setAttribute('data-theme', state.theme);
+    updateSettingsModalUi();
     if (persist && window.AndroidBridge && window.AndroidBridge.setTheme) {
       window.AndroidBridge.setTheme(state.theme);
     }
@@ -924,9 +983,7 @@
   }
 
   function updateGitHubUi() {
-    if (dom.githubKeyDot) {
-      dom.githubKeyDot.classList.toggle('configured', state.hasGitHubToken);
-    }
+    updateSettingsModalUi();
     if (!dom.ghConnBadge) return;
     if (dom.ghTokenCard) {
       dom.ghTokenCard.classList.toggle('hidden', state.hasGitHubToken);
@@ -958,13 +1015,12 @@
   }
 
   function updateGitHubFormatBadge() {
-    if (!dom.ghFormatBadge || !dom.ghCodeTextarea) return;
+    if (!dom.ghFormatBadge || !dom.ghCodeTextarea) return 'txt';
     const rawName = (dom.ghFilenameInput.value || '').trim().toLowerCase();
-    const fallback = rawName.endsWith('.csi') ? 'csi' : 'csa';
+    const fallback = rawName.endsWith('.csi') ? 'csi' : (rawName.endsWith('.csa') ? 'csa' : 'txt');
     const detected = detectFormatFromCode(dom.ghCodeTextarea.value, fallback);
-    const fmt = detected === 'csi' ? 'csi' : 'csa';
-    dom.ghFormatBadge.textContent = '.' + fmt.toUpperCase();
-    return fmt;
+    dom.ghFormatBadge.textContent = '.' + detected.toUpperCase();
+    return detected;
   }
 
   function pullFromEditorToGitHub() {
@@ -998,7 +1054,8 @@
       dom.ghCodeTextarea.focus();
       return;
     }
-    const fmt = updateGitHubFormatBadge() || 'csa';
+    const detectedFmt = updateGitHubFormatBadge();
+    const fmt = detectedFmt === 'csi' ? 'csi' : 'csa';
     const fileName = (dom.ghFilenameInput.value || '').trim() || 'cleo_mod';
 
     state.isGitHubCompiling = true;
@@ -1130,6 +1187,7 @@
   function openApiKeyModal(errorMessage) {
     dom.apiKeyInput.value = '';
     dom.apiKeyInput.type = 'password';
+    syncEyeButtonState(dom.apiKeyInput, dom.btnToggleKeyVis);
     if (errorMessage) {
       dom.apiKeyErrorBanner.textContent = errorMessage;
       dom.apiKeyErrorBanner.classList.remove('hidden');
@@ -1177,6 +1235,7 @@
   function openGitHubKeyModal(errorMessage) {
     dom.modalGhTokenInput.value = '';
     dom.modalGhTokenInput.type = 'password';
+    syncEyeButtonState(dom.modalGhTokenInput, dom.btnModalGhToggle);
     if (errorMessage) {
       dom.modalGhError.textContent = errorMessage;
       dom.modalGhError.classList.remove('hidden');
@@ -1201,6 +1260,26 @@
 
   function closeGitHubKeyModal() {
     dom.modalGithubKey.classList.add('hidden');
+  }
+
+  function openSettingsModal() {
+    if (dom.settingsRepoError) dom.settingsRepoError.classList.add('hidden');
+    updateSettingsModalUi();
+    dom.modalSettings.classList.remove('hidden');
+  }
+
+  function closeSettingsModal() {
+    dom.modalSettings.classList.add('hidden');
+  }
+
+  function openConfirmResetRepoModal() {
+    const repoFull = state.githubOwner ? `${state.githubOwner}/${state.githubRepo}` : state.githubRepo;
+    dom.confirmResetRepoMsg.textContent = `Se eliminará "${repoFull}" en GitHub y se creará un repositorio nuevo vacío con el mismo nombre y Sanny Builder configurado.`;
+    dom.modalConfirmResetRepo.classList.remove('hidden');
+  }
+
+  function closeConfirmResetRepoModal() {
+    dom.modalConfirmResetRepo.classList.add('hidden');
   }
 
   // Modal: Archivos Code Viewer
@@ -1234,14 +1313,62 @@
   }
 
   function bindEvents() {
-    dom.themeToggle.addEventListener('click', () => {
-      applyTheme(state.theme === 'light' ? 'dark' : 'light', true);
+    syncEyeButtonState(dom.ghTokenInput, dom.btnGhToggleToken);
+    syncEyeButtonState(dom.apiKeyInput, dom.btnToggleKeyVis);
+    syncEyeButtonState(dom.modalGhTokenInput, dom.btnModalGhToggle);
+
+    dom.btnSettings.addEventListener('click', openSettingsModal);
+    dom.btnSettingsClose.addEventListener('click', closeSettingsModal);
+    dom.modalSettings.addEventListener('click', (e) => {
+      if (e.target === dom.modalSettings) closeSettingsModal();
     });
 
-    dom.btnGithubKey.addEventListener('click', () => openGitHubKeyModal(''));
+    dom.btnSetThemeLight.addEventListener('click', () => applyTheme('light', true));
+    dom.btnSetThemeDark.addEventListener('click', () => applyTheme('dark', true));
+
+    dom.btnSettingsAiKey.addEventListener('click', () => {
+      closeSettingsModal();
+      state.pendingAiFixAfterKey = false;
+      openApiKeyModal('');
+    });
+
+    dom.btnSettingsGhKey.addEventListener('click', () => {
+      closeSettingsModal();
+      openGitHubKeyModal('');
+    });
+
+    dom.btnSettingsResetRepo.addEventListener('click', () => {
+      if (state.isRepoResetting) return;
+      if (!state.hasGitHubToken) {
+        dom.settingsRepoError.textContent = 'Primero configura tu API Key de GitHub.';
+        dom.settingsRepoError.classList.remove('hidden');
+        return;
+      }
+      dom.settingsRepoError.classList.add('hidden');
+      openConfirmResetRepoModal();
+    });
+
+    dom.btnResetRepoCancel.addEventListener('click', closeConfirmResetRepoModal);
+    dom.modalConfirmResetRepo.addEventListener('click', (e) => {
+      if (e.target === dom.modalConfirmResetRepo) closeConfirmResetRepoModal();
+    });
+    dom.btnResetRepoOk.addEventListener('click', () => {
+      closeConfirmResetRepoModal();
+      if (state.isRepoResetting) return;
+      if (!window.AndroidBridge || !window.AndroidBridge.recreateGitHubRepo) {
+        window.showToast('Reiniciar repositorio requiere la app Android.', true);
+        return;
+      }
+      state.isRepoResetting = true;
+      dom.settingsRepoError.classList.add('hidden');
+      updateSettingsModalUi();
+      window.AndroidBridge.recreateGitHubRepo();
+    });
+
     dom.ghConnBadge.addEventListener('click', () => openGitHubKeyModal(''));
     dom.btnModalGhToggle.addEventListener('click', () => {
       dom.modalGhTokenInput.type = dom.modalGhTokenInput.type === 'password' ? 'text' : 'password';
+      syncEyeButtonState(dom.modalGhTokenInput, dom.btnModalGhToggle);
     });
     dom.btnModalGhCancel.addEventListener('click', closeGitHubKeyModal);
     dom.btnModalGhSave.addEventListener('click', () => {
@@ -1270,13 +1397,9 @@
       if (e.target === dom.modalGithubKey) closeGitHubKeyModal();
     });
 
-    dom.btnApiKey.addEventListener('click', () => {
-      state.pendingAiFixAfterKey = false;
-      openApiKeyModal('');
-    });
-
     dom.btnToggleKeyVis.addEventListener('click', () => {
       dom.apiKeyInput.type = dom.apiKeyInput.type === 'password' ? 'text' : 'password';
+      syncEyeButtonState(dom.apiKeyInput, dom.btnToggleKeyVis);
     });
 
     dom.btnKeyCancel.addEventListener('click', closeApiKeyModal);
@@ -1362,6 +1485,7 @@
     // GitHub Actions Compiler Tab Events
     dom.btnGhToggleToken.addEventListener('click', () => {
       dom.ghTokenInput.type = dom.ghTokenInput.type === 'password' ? 'text' : 'password';
+      syncEyeButtonState(dom.ghTokenInput, dom.btnGhToggleToken);
     });
     dom.btnGhSaveToken.addEventListener('click', () => {
       const token = dom.ghTokenInput.value.trim();
@@ -1798,7 +1922,33 @@
     }
   };
 
+  window.onGitHubRepoResetResult = function (payloadJson) {
+    state.isRepoResetting = false;
+    try {
+      const res = JSON.parse(payloadJson);
+      if (res.success) {
+        state.githubOwner = res.owner || state.githubOwner;
+        state.githubRepo = res.repo || state.githubRepo;
+        if (dom.settingsRepoError) dom.settingsRepoError.classList.add('hidden');
+      } else if (dom.settingsRepoError) {
+        dom.settingsRepoError.textContent = res.error || 'No se pudo recrear el repositorio.';
+        dom.settingsRepoError.classList.remove('hidden');
+      }
+    } catch (_) {
+      if (dom.settingsRepoError) {
+        dom.settingsRepoError.textContent = 'Error inesperado al reiniciar el repositorio.';
+        dom.settingsRepoError.classList.remove('hidden');
+      }
+    }
+    updateGitHubUi();
+    updateSettingsModalUi();
+  };
+
   window.handleSystemBack = function () {
+    if (!dom.modalConfirmResetRepo.classList.contains('hidden')) {
+      closeConfirmResetRepoModal();
+      return true;
+    }
     if (!dom.modalConfirmDelete.classList.contains('hidden')) {
       closeConfirmDeleteModal();
       return true;
@@ -1813,6 +1963,10 @@
     }
     if (!dom.modalApiKey.classList.contains('hidden')) {
       closeApiKeyModal();
+      return true;
+    }
+    if (!dom.modalSettings.classList.contains('hidden')) {
+      closeSettingsModal();
       return true;
     }
     if (!dom.modalNewFile.classList.contains('hidden')) {

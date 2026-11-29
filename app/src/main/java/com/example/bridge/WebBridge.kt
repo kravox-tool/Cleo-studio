@@ -1,5 +1,8 @@
 package com.example.bridge
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -10,6 +13,7 @@ import com.example.data.CleoProjectEntity
 import com.example.data.CleoRepository
 import com.example.github.GitHubActionsCompiler
 import com.example.github.GitHubBuildOutcome
+import com.example.github.GitHubRepoResetOutcome
 import com.example.github.GitHubTokenCheck
 import com.example.sbl.SannyLibraryManager
 import com.example.sbl.SblSyncOutcome
@@ -146,6 +150,18 @@ class WebBridge(
                 return@launch
             }
 
+            if (!hasInternetConnection()) {
+                val offlinePayload = JSONObject().apply {
+                    put("connected", apiKeyVault.hasGitHubToken())
+                    put("owner", apiKeyVault.getGitHubOwner())
+                    put("repo", apiKeyVault.getGitHubRepo())
+                    put("error", "Necesitas conexión a internet para validar y guardar tu API Key de GitHub.")
+                }
+                emitJs("window.onGitHubTokenStatus && window.onGitHubTokenStatus(${JSONObject.quote(offlinePayload.toString())});")
+                emitToast("Necesitas conexión a internet para validar tu API Key de GitHub.", true)
+                return@launch
+            }
+
             when (val check = gitHubActionsCompiler.validateToken(cleaned)) {
                 is GitHubTokenCheck.Valid -> {
                     apiKeyVault.saveGitHubToken(cleaned)
@@ -199,6 +215,16 @@ class WebBridge(
                     put("error", "Primero configura y guarda tu token (API Key) de GitHub.")
                 }
                 emitJs("window.onGitHubBuildResult && window.onGitHubBuildResult(${JSONObject.quote(failPayload.toString())});")
+                return@launch
+            }
+
+            if (!hasInternetConnection()) {
+                val offlinePayload = JSONObject().apply {
+                    put("success", false)
+                    put("error", "Sin conexión a internet. Conéctate a Wi-Fi o datos móviles para subir el código y compilar en GitHub.")
+                }
+                emitJs("window.onGitHubBuildResult && window.onGitHubBuildResult(${JSONObject.quote(offlinePayload.toString())});")
+                emitToast("Sin conexión a internet para subir el código a GitHub.", true)
                 return@launch
             }
 
@@ -257,6 +283,65 @@ class WebBridge(
     fun cancelGitHubCompile() {
         activeGitHubJob?.cancel()
         activeGitHubJob = null
+    }
+
+    @JavascriptInterface
+    fun recreateGitHubRepo() {
+        scope.launch(Dispatchers.IO) {
+            val token = apiKeyVault.getGitHubToken()
+            if (token.isNullOrBlank()) {
+                val payload = JSONObject().apply {
+                    put("success", false)
+                    put("error", "Primero configura tu API Key (Token) de GitHub.")
+                }
+                emitJs("window.onGitHubRepoResetResult && window.onGitHubRepoResetResult(${JSONObject.quote(payload.toString())});")
+                emitToast("Primero configura tu API Key de GitHub.", true)
+                return@launch
+            }
+
+            if (!hasInternetConnection()) {
+                val payload = JSONObject().apply {
+                    put("success", false)
+                    put("error", "Necesitas conexión a internet para eliminar y recrear el repositorio en GitHub.")
+                }
+                emitJs("window.onGitHubRepoResetResult && window.onGitHubRepoResetResult(${JSONObject.quote(payload.toString())});")
+                emitToast("Necesitas conexión a internet para reiniciar el repo.", true)
+                return@launch
+            }
+
+            val repoName = apiKeyVault.getGitHubRepo().ifBlank { ApiKeyVault.DEFAULT_GH_REPO }
+            when (val outcome = gitHubActionsCompiler.recreateRepository(token, repoName)) {
+                is GitHubRepoResetOutcome.Success -> {
+                    apiKeyVault.saveGitHubRepoMeta(outcome.owner, outcome.repo)
+                    val payload = JSONObject().apply {
+                        put("success", true)
+                        put("owner", outcome.owner)
+                        put("repo", outcome.repo)
+                    }
+                    emitJs("window.onGitHubRepoResetResult && window.onGitHubRepoResetResult(${JSONObject.quote(payload.toString())});")
+                    emitToast("Repositorio ${outcome.owner}/${outcome.repo} recreado limpio", false)
+                }
+                is GitHubRepoResetOutcome.Failure -> {
+                    val payload = JSONObject().apply {
+                        put("success", false)
+                        put("error", outcome.message)
+                    }
+                    emitJs("window.onGitHubRepoResetResult && window.onGitHubRepoResetResult(${JSONObject.quote(payload.toString())});")
+                    emitToast(outcome.message, true)
+                }
+            }
+        }
+    }
+
+    private fun hasInternetConnection(): Boolean {
+        return runCatching {
+            val cm = webView.context.applicationContext
+                .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return true
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }.getOrDefault(true)
     }
 
     @JavascriptInterface
