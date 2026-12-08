@@ -1,4 +1,5 @@
 # Cleo-studio — Creador de Mods `.csi` y `.csa` para GTA San Andreas Android
+![imagen](https://raw.githubusercontent.com/kravox-tool/imagenes-github/main/imagen.png)
 
 Herramienta creada para escribir, compilar y gestionar mods **CLEO** en formato **`.csi`** y **`.csa`** orientados a **Grand Theft Auto: San Andreas para Android**, facilitando el flujo de trabajo sin depender de una PC de escritorio.
 
